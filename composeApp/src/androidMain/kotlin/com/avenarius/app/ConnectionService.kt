@@ -34,6 +34,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Foreground service that keeps the app process (and therefore the shared
@@ -162,7 +163,7 @@ class ConnectionService : Service() {
                     scope.launch {
                         while (isActive) {
                             if (tone.isPlaying.not()) runCatching { tone.play() }
-                            delay(500)
+                            delay(500.milliseconds)
                         }
                     }
             }

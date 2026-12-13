@@ -16,6 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Duration.Companion.milliseconds
 
 /** A request got no reply in time. Deliberately NOT a CancellationException. */
 class RequestTimeoutException(
@@ -137,7 +138,7 @@ class MobileTransport(
         pingJob =
             scope.launch {
                 while (isActive) {
-                    delay(intervalMs)
+                    delay(intervalMs.milliseconds)
                     if (!connected) continue
                     val ok = runCatching { request(1, buildJsonObject { put("interactive", true) }, timeoutMs = intervalMs) }.isSuccess
                     val sawTraffic = inboundFrames != inboundAtLastPing
@@ -192,7 +193,7 @@ class MobileTransport(
             // withTimeoutOrNull rather than withTimeout: TimeoutCancellationException IS a
             // CancellationException, which callers rightly rethrow as "we were cancelled"
             // — a server timeout must surface as an ordinary failure instead.
-            return withTimeoutOrNull(timeoutMs) { deferred.await() }
+            return withTimeoutOrNull(timeoutMs.milliseconds) { deferred.await() }
                 ?: throw RequestTimeoutException("Сервер не ответил")
         } finally {
             pendingLock.withLock { pending.remove(mySeq) }

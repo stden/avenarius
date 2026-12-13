@@ -84,6 +84,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -1031,7 +1032,7 @@ class AppViewModel(
                     s.copy(typing = s.typing + (t.chatId to perChat))
                 }
                 launch {
-                    delay(TYPING_TTL_MS)
+                    delay(TYPING_TTL_MS.milliseconds)
                     pruneTyping(t.chatId)
                 }
             }
@@ -1157,7 +1158,7 @@ class AppViewModel(
                     if (snapshot != null) {
                         val dated = snapshot.copy(savedAt = nowMillis())
                         withContext(ioDispatcher) { cache.saveSession(dated) }
-                        delay(CACHE_WRITE_THROTTLE_MS)
+                        delay(CACHE_WRITE_THROTTLE_MS.milliseconds)
                     }
                 }
         }
@@ -1174,7 +1175,7 @@ class AppViewModel(
                     // is empty", so it is left alone rather than wiping a good cache.
                     if (open != null && open.second.isNotEmpty() && !_state.value.demoMode) {
                         withContext(ioDispatcher) { messageCache.save(open.first, open.second) }
-                        delay(CACHE_WRITE_THROTTLE_MS)
+                        delay(CACHE_WRITE_THROTTLE_MS.milliseconds)
                     }
                 }
         }
@@ -1348,7 +1349,7 @@ class AppViewModel(
         draftFlushJob?.cancel()
         draftFlushJob =
             viewModelScope.launch {
-                delay(DRAFT_FLUSH_DELAY_MS)
+                delay(DRAFT_FLUSH_DELAY_MS.milliseconds)
                 persistDrafts()
             }
     }
@@ -1511,7 +1512,7 @@ class AppViewModel(
                         // or half-dead) socket can never succeed — start each attempt fresh.
                         runCatching { client.disconnect() }
                         _state.update { it.copy(reconnecting = true) }
-                        delay(backoff)
+                        delay(backoff.milliseconds)
                         backoff = (backoff * 2).coerceAtMost(20_000L)
                     }
                 }
@@ -2573,7 +2574,7 @@ class AppViewModel(
                     val waitShortMs = shortWindowWaitMillis()
                     if (waitShortMs > 0L) {
                         publishProgress(waiting = true)
-                        delay(waitShortMs)
+                        delay(waitShortMs.milliseconds)
                         publishProgress(waiting = false)
                     }
 
@@ -5087,7 +5088,7 @@ class AppViewModel(
         }
         phoneLookupTimes.lastOrNull()?.let { last ->
             val since = now - last
-            if (since < LOOKUP_MIN_SPACING_MS) delay(LOOKUP_MIN_SPACING_MS - since)
+            if (since < LOOKUP_MIN_SPACING_MS) delay((LOOKUP_MIN_SPACING_MS - since).milliseconds)
         }
         // Count the request even if it fails — the server still saw it.
         phoneLookupTimes.addLast(nowMillis())

@@ -117,6 +117,7 @@ import com.avenarius.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 internal val CHAT_AVATAR = 54.dp
 
@@ -199,7 +200,7 @@ internal fun MainScreen(
     val searching = searchActive && activeTab == Tab.CHATS
     LaunchedEffect(chatQuery, searching) {
         if (searching && chatQuery.trim().length >= 2) {
-            delay(350) // let typing settle before hitting the network
+            delay(350.milliseconds) // let typing settle before hitting the network
             vm.searchUsers(chatQuery)
             vm.searchAllMessages(chatQuery)
         } else if (newChatTab == null) {

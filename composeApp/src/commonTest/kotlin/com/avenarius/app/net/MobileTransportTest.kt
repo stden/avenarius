@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 private class ScriptedRawSocket : RawSocket {
     private val inboundChunks = Channel<ByteArray>(Channel.UNLIMITED)
@@ -178,21 +179,21 @@ class MobileTransportTest {
                 }
             }
 
-            val r1 = withTimeout(5_000) { transport.request(6, buildJsonObject { put("hello", 1) }) }
+            val r1 = withTimeout(5_000.milliseconds) { transport.request(6, buildJsonObject { put("hello", 1) }) }
             assertEquals("yes", r1["ok"]?.jsonPrimitive?.content)
 
-            val push = withTimeout(5_000) { receivedEvents.receive() }
+            val push = withTimeout(5_000.milliseconds) { receivedEvents.receive() }
             assertEquals(128, push.first)
             assertEquals("hello", push.second["push"]?.jsonPrimitive?.content)
 
-            val rRaw = withTimeout(5_000) { transport.requestRaw(17, ver = 10, flag = 1, payload = byteArrayOf(1, 2, 3)) }
+            val rRaw = withTimeout(5_000.milliseconds) { transport.requestRaw(17, ver = 10, flag = 1, payload = byteArrayOf(1, 2, 3)) }
             assertEquals(emptyMap(), rRaw)
 
-            val rEmpty = withTimeout(5_000) { transport.request(50, buildJsonObject {}) }
+            val rEmpty = withTimeout(5_000.milliseconds) { transport.request(50, buildJsonObject {}) }
             assertEquals(emptyMap(), rEmpty)
 
             transport.notify(5, buildJsonObject { put("ev", 1) })
-            val notifyEcho = withTimeout(5_000) { receivedEvents.receive() }
+            val notifyEcho = withTimeout(5_000.milliseconds) { receivedEvents.receive() }
             assertEquals(5, notifyEcho.first)
 
             transport.disconnect()
@@ -226,7 +227,7 @@ class MobileTransportTest {
             assertFailsWith<EOFException> {
                 transport.request(19, buildJsonObject {}, timeoutMs = 5_000)
             }
-            withTimeout(5_000) { dropReceived.await() }
+            withTimeout(5_000.milliseconds) { dropReceived.await() }
             assertFalse(transport.isConnected)
             dropJob.cancel()
         }
@@ -272,12 +273,12 @@ class MobileTransportTest {
             transport.startPing(intervalMs = 25)
             transport.startPing(intervalMs = 25) // second call is no-op while pingJob != null
 
-            withTimeout(5_000) { dropSignal.await() }
+            withTimeout(5_000.milliseconds) { dropSignal.await() }
             assertFalse(transport.isConnected)
             assertTrue(pingAttempt >= 4)
 
             // Wait briefly so the ping loop also executes one iteration while disconnected (`if (!connected) continue`)
-            delay(35)
+            delay(35.milliseconds)
             transport.disconnect()
             dropJob.cancel()
         }

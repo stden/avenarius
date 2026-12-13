@@ -71,6 +71,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -2213,7 +2214,7 @@ class MaxClient(
         // 2) Stream the content up (single range covering the whole file).
         uploadContentToSlot(url, fileName, mime, content, onProgress, subjectGenitive = "видео")
         // 3) Wait for the server to finish processing (NOTIF_ATTACH with our videoId).
-        withTimeoutOrNull(attachReadyTimeoutMs) { videoReadyFlow.first { it == videoId } }
+        withTimeoutOrNull(attachReadyTimeoutMs.milliseconds) { videoReadyFlow.first { it == videoId } }
             ?: error("Видео не было обработано сервером вовремя")
         return OutAttach.Video(videoId, token)
     }
@@ -2341,7 +2342,7 @@ class MaxClient(
         val (info, url) = requestSingleUploadSlot(OP_FILE_UPLOAD, subjectGenitive = "файла")
         val fileId = info["fileId"]?.jsonPrimitive?.longOrNullSafe() ?: error("Сервер не вернул fileId")
         uploadContentToSlot(url, fileName, mime, content, onProgress, subjectGenitive = "файла")
-        withTimeoutOrNull(attachReadyTimeoutMs) { fileReadyFlow.first { it == fileId } }
+        withTimeoutOrNull(attachReadyTimeoutMs.milliseconds) { fileReadyFlow.first { it == fileId } }
             ?: error("Файл не был обработан сервером вовремя")
         return OutAttach.File(fileId)
     }

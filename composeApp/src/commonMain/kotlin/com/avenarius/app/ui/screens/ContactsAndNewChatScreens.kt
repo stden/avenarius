@@ -69,6 +69,7 @@ import com.avenarius.app.ui.theme.Radius
 import com.avenarius.app.ui.theme.Spacing
 import com.avenarius.app.util.containsOnlyPhoneChars
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private sealed interface ContactListEntry {
     val key: Any
@@ -408,7 +409,7 @@ internal fun NewChatSheet(
     val looksLikePhone = containsOnlyPhoneChars(query)
     LaunchedEffect(query, tab) {
         if (tab == 0 && !looksLikePhone && query.trim().length >= 2) {
-            delay(350) // let typing settle before hitting the network
+            delay(350.milliseconds) // let typing settle before hitting the network
             onSearch(query)
         } else {
             onSearch("")

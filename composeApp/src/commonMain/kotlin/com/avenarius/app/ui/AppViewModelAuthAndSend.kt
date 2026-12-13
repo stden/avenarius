@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.ExperimentalUuidApi
 
 fun AppViewModel.requestCode(phone: String) =
@@ -583,7 +584,7 @@ internal suspend fun AppViewModel.deliverSolo(
 ): List<Message> {
     var last: Throwable? = null
     for (attempt in 0 until VOICE_SEND_ATTEMPTS) {
-        if (attempt > 0) delay(voiceSendRetryDelayMs * attempt)
+        if (attempt > 0) delay((voiceSendRetryDelayMs * attempt).milliseconds)
         try {
             return deliver(send, listOf(attach), send.cid, caption = "")
         } catch (e: CancellationException) {

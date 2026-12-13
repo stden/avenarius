@@ -71,6 +71,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 private class FullFakeMaxApi : MaxApi {
     val incomingFlow = MutableSharedFlow<Message>(extraBufferCapacity = 16)
@@ -1574,21 +1575,21 @@ class AppViewModelAdditionalTest {
 
             // Calls: outbound & inbound via CallSession
             vm.startCall(peerId, isVideo = true)
-            delay(50)
+            delay(50.milliseconds)
             assertNotNull(vm.currentCallEngine())
             vm.toggleCallMic()
             vm.toggleCallCamera()
             vm.toggleCallSpeaker()
             vm.switchCallCamera()
             vm.hangupCall()
-            delay(50)
+            delay(50.milliseconds)
             assertEquals(
                 CallStatus.ENDED,
                 vm.state.value.call
                     ?.status,
             )
             vm.dismissCall()
-            delay(30)
+            delay(30.milliseconds)
             assertNull(vm.state.value.call)
 
             api.incomingCallsFlow.tryEmit(
@@ -1599,17 +1600,17 @@ class AppViewModelAdditionalTest {
                     kind = CallKind.AUDIO,
                 ),
             )
-            delay(50)
+            delay(50.milliseconds)
             assertEquals(
                 CallStatus.RINGING,
                 vm.state.value.call
                     ?.status,
             )
             vm.acceptCall()
-            delay(50)
+            delay(50.milliseconds)
             vm.declineCall()
             vm.dismissCall()
-            delay(30)
+            delay(30.milliseconds)
 
             // Solo recordings (sendVoice & sendVideoNote) + reloadOpenChat on reconnect + auth rejection on drop
             val recChat =

@@ -69,6 +69,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val FILTER_ALL = "__all__"
 private const val FILTER_CONTEXT = "__context__"
@@ -384,7 +385,7 @@ internal fun SpreadsheetSheet(
                                 contextMatches.flatMap { it.extractAllContacts() }.distinctBy { it.phone }
                             }
                     } else if (spreadsheet != null) {
-                        if (searchQuery.isNotBlank()) delay(120)
+                        if (searchQuery.isNotBlank()) delay(120.milliseconds)
                         val sheetFilter =
                             selectedFilter.takeUnless { it == FILTER_ALL || it == FILTER_CONTEXT }
                         value =
@@ -509,7 +510,7 @@ internal fun SpreadsheetSheet(
                     if ((selectedFilter == FILTER_CONTEXT || !hasSheets) && searchQuery.isBlank() && contextMatches.isNotEmpty()) {
                         value = contextMatches
                     } else if (spreadsheet != null) {
-                        if (searchQuery.isNotBlank()) delay(120)
+                        if (searchQuery.isNotBlank()) delay(120.milliseconds)
                         val sheetFilter =
                             selectedFilter.takeUnless { it == FILTER_ALL || it == FILTER_CONTEXT }
                         value =

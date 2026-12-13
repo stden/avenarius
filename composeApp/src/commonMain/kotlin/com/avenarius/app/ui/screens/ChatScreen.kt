@@ -97,6 +97,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 @Stable
 private class ChatScreenChatState {
@@ -416,7 +417,7 @@ internal fun ChatScreen(
     PlatformBackHandler(enabled = selecting) { ui.selected = emptySet() }
     LaunchedEffect(ui.flashId) {
         if (ui.flashId != null) {
-            delay(1600)
+            delay(1600.milliseconds)
             ui.flashId = null
         }
     }
@@ -462,6 +463,7 @@ internal fun ChatScreen(
                 if (firstUnread >= 0) listState.scrollToItem(firstUnread) else listState.scrollToEnd(messages.lastIndex)
                 positionedState.value = true
             }
+
             olderPrepended(messages.first().listKey(), anchor?.first) -> {
                 // Older page prepended: scroll back to the previously-top message.
                 val (key, offset) = anchor!!
@@ -545,7 +547,7 @@ internal fun ChatScreen(
     }
     val query = ui.searchQuery.trim().takeIf { ui.searchOpen && it.length >= 2 }
     LaunchedEffect(query) {
-        delay(400) // let typing settle before asking the server
+        delay(400.milliseconds) // let typing settle before asking the server
         onSearch(query ?: "")
     }
     val matches =
@@ -627,7 +629,7 @@ internal fun ChatScreen(
         if (spreadsheet == null) {
             value = emptyList()
         } else {
-            if (value.isNotEmpty()) delay(200)
+            if (value.isNotEmpty()) delay(200.milliseconds)
             value =
                 withContext(Dispatchers.Default) {
                     spreadsheet.matchChatContext(
@@ -821,12 +823,14 @@ internal fun ChatScreen(
                                 ui.editing = null
                                 setDraftText(ui.draftBeforeEdit, ui.spansBeforeEdit)
                             }
+
                             ui.pending.isNotEmpty() -> {
                                 onSendMedia(ui.pending, currentField.text)
                                 ui.pending = emptyList()
                                 setDraftText("")
                                 onDraftChange("")
                             }
+
                             else -> {
                                 onSend(currentField.text, currentSpans)
                                 setDraftText("")
