@@ -62,6 +62,19 @@ class MessageCacheTest {
     }
 
     @Test
+    fun savingOnlyUnsentMessagesDeletesExistingBlob() {
+        val storage = InMemoryStorage()
+        val cache = MessageCache(storage)
+        cache.save(1, listOf(message("1", 10)))
+
+        // Now save only a message with null id
+        cache.save(1, listOf(message(null, 20)))
+
+        assertTrue(cache.load(1).isEmpty())
+        assertNull(storage.blobs["messages_1"])
+    }
+
+    @Test
     fun onlyTheNewestMessagesAreKept() {
         val cache = MessageCache(InMemoryStorage())
         val many = (1..200).map { message(it.toString(), it.toLong()) }

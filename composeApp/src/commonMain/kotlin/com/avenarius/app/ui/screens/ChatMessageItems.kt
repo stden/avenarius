@@ -43,7 +43,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -120,6 +119,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun ChatMessageItemBody(
@@ -177,43 +177,24 @@ internal fun ChatMessageItemBody(
         return
     }
     val isMine = msg.senderId == myId
-    val isRowSelected =
-        if (selecting && msg.id != null) {
-            val sel by remember(msg.id, selectedState) {
-                derivedStateOf { msg.id in selectedState.value }
-            }
-            sel
-        } else {
-            false
-        }
+    val isRowSelected = selecting && msg.id != null && msg.id in selectedState.value
     val voice = msg.voice
     val voiceUiState: VoicePlaybackUiState
     val voiceDisplayedSeconds: Int
     val voiceProgressProvider: () -> Float
     if (voice != null) {
-        val uiSt by remember(msg.id, voiceState) {
-            derivedStateOf {
-                val pv = voiceState.value?.takeIf { it.messageId == msg.id }
-                when {
-                    pv == null -> VoicePlaybackUiState.NONE
-                    pv.progress == null -> VoicePlaybackUiState.LOADING
-                    pv.paused -> VoicePlaybackUiState.PAUSED
-                    else -> VoicePlaybackUiState.PLAYING
-                }
-            }
+        val pv = voiceState.value?.takeIf { it.messageId == msg.id }
+        voiceUiState = when {
+            pv == null -> VoicePlaybackUiState.NONE
+            pv.progress == null -> VoicePlaybackUiState.LOADING
+            pv.paused -> VoicePlaybackUiState.PAUSED
+            else -> VoicePlaybackUiState.PLAYING
         }
-        val dispSec by remember(msg.id, voice.durationSeconds, voiceState) {
-            derivedStateOf {
-                val pv = voiceState.value?.takeIf { it.messageId == msg.id }
-                if (pv != null && voice.durationSeconds > 0) {
-                    (voice.durationSeconds * (pv.progress ?: 0f)).toInt()
-                } else {
-                    voice.durationSeconds
-                }
-            }
+        voiceDisplayedSeconds = if (pv != null && voice.durationSeconds > 0) {
+            (voice.durationSeconds * (pv.progress ?: 0f)).toInt()
+        } else {
+            voice.durationSeconds
         }
-        voiceUiState = uiSt
-        voiceDisplayedSeconds = dispSec
         voiceProgressProvider =
             remember(msg.id, voiceState) {
                 { voiceState.value?.takeIf { it.messageId == msg.id }?.progress ?: 0f }
@@ -225,89 +206,54 @@ internal fun ChatMessageItemBody(
     }
     val videoNoteState =
         if (msg.media.any { it.isVideoNote }) {
-            val vns by remember(msg.id, videoNoteStateHolder) {
-                derivedStateOf {
-                    videoNoteStateHolder.value?.takeIf { it.messageId == msg.id }
-                }
-            }
-            vns
+            videoNoteStateHolder.value?.takeIf { it.messageId == msg.id }
         } else {
             null
         }
+    val downloadedAll = downloadedFilesState.value
     val rowDownloadedFiles: Set<Long> =
-        if (msg.files.isEmpty()) {
+        if (msg.files.isEmpty() || downloadedAll.isEmpty()) {
             emptySet()
         } else {
-            remember(msg.id, msg.files, downloadedFilesState) {
-                derivedStateOf {
-                    val all = downloadedFilesState.value
-                    if (all.isEmpty()) {
-                        emptySet()
-                    } else {
-                        buildSet {
-                            for (f in msg.files) {
-                                if (f.fileId in all) add(f.fileId)
-                            }
-                        }
-                    }
+            buildSet {
+                for (f in msg.files) {
+                    if (f.fileId in downloadedAll) add(f.fileId)
                 }
-            }.value
+            }
         }
+    val downloadingAll = downloadingFilesState.value
     val rowDownloadingFiles =
-        if (msg.files.isEmpty()) {
+        if (msg.files.isEmpty() || downloadingAll.isEmpty()) {
             emptyMap()
         } else {
-            val dling by remember(msg.id, msg.files, downloadingFilesState) {
-                derivedStateOf {
-                    val all = downloadingFilesState.value
-                    if (all.isEmpty()) {
-                        emptyMap()
-                    } else {
-                        buildMap {
-                            for (f in msg.files) {
-                                all[f.fileId]?.let { put(f.fileId, it) }
-                            }
-                        }
-                    }
+            buildMap {
+                for (f in msg.files) {
+                    downloadingAll[f.fileId]?.let { put(f.fileId, it) }
                 }
             }
-            dling
         }
+    val pressingAll = pressingButtonsState.value
     val rowPressingButtons =
-        if (msg.buttons.isEmpty()) {
+        if (msg.buttons.isEmpty() || pressingAll.isEmpty()) {
             emptySet()
         } else {
-            val pb by remember(msg.id, msg.buttons, pressingButtonsState) {
-                derivedStateOf {
-                    val all = pressingButtonsState.value
-                    if (all.isEmpty()) {
-                        emptySet()
-                    } else {
-                        buildSet {
-                            for (row in msg.buttons) {
-                                for (btn in row) {
-                                    if (btn in all) add(btn)
-                                }
-                            }
-                        }
+            buildSet {
+                for (row in msg.buttons) {
+                    for (btn in row) {
+                        if (btn in pressingAll) add(btn)
                     }
                 }
             }
-            pb
         }
     val contactCard = msg.contact
     val canAddContact =
         if (contactCard == null) {
             false
         } else {
-            val canAdd by remember(msg.id, contactCard, myId, contactIdsState) {
-                derivedStateOf {
-                    val uid = contactCard.userId
-                    (uid != 0L && uid != myId && uid !in contactIdsState.value) ||
-                        (uid == 0L && !contactCard.phone.isNullOrBlank())
-                }
-            }
-            canAdd
+            val contactIds = contactIdsState.value
+            val uid = contactCard.userId
+            (uid != 0L && uid != myId && uid !in contactIds) ||
+                (uid == 0L && !contactCard.phone.isNullOrBlank())
         }
 
     val onLongClickRow = remember(msg, onOpenMenu) { { onOpenMenu(msg) } }
@@ -539,7 +485,7 @@ private fun MessageRow(
     val rowKey = msg.id ?: msg.cid ?: msg.time
     val offsetX = remember(rowKey) { Animatable(0f) }
     var triggered by remember(rowKey) { mutableStateOf(false) }
-    val swiping by remember(offsetX) { derivedStateOf { offsetX.value < -0.5f } }
+    val swiping = offsetX.value < -0.5f
 
     val activeHighlight = highlighted || selected
     var hadHighlight by remember(rowKey) { mutableStateOf(activeHighlight) }
@@ -1481,7 +1427,7 @@ private fun PollView(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(Radius.small))
-                    .clickable(enabled = if (choosing) true else nextVotes != null) {
+                    .clickable(enabled = choosing || nextVotes != null) {
                         if (choosing) {
                             picks = if (a.id in picks) picks - a.id else picks + a.id
                         } else {
@@ -1732,9 +1678,7 @@ private fun MessageMeta(
                 contentDescription = if (read) "Прочитано" else "Доставлено",
                 // Own bubbles are accent-filled, so "read" is the full-strength glyph, not an accent one.
                 tint =
-                    if (read && !isMine) {
-                        MaterialTheme.colorScheme.primary
-                    } else if (read) {
+                    if (read) {
                         fg
                     } else {
                         fg.copy(alpha = 0.6f)
@@ -1894,7 +1838,7 @@ private fun MediaTilePlaceholder(loading: Boolean) {
     var showSpinner by remember { mutableStateOf(false) }
     if (loading) {
         LaunchedEffect(Unit) {
-            delay(120)
+            delay(120.milliseconds)
             showSpinner = true
         }
     }
@@ -2039,7 +1983,7 @@ internal fun incomingBubbleColor(): Color =
 
 /** Message text: paragraph-balanced breaks, hyphenation, and compact line height without shrinking font size. */
 @Composable
-internal fun MessageTextStyle(): TextStyle {
+internal fun messageTextStyle(): TextStyle {
     val base = MaterialTheme.typography.bodyLarge
     val tightLineHeight = if (base.fontSize.isSp) (base.fontSize.value * 1.25f).sp else base.lineHeight
     return base.copy(lineHeight = tightLineHeight, lineBreak = LineBreak.Paragraph, hyphens = Hyphens.Auto)

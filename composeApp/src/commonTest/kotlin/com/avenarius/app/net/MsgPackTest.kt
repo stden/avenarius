@@ -92,4 +92,62 @@ class MsgPackTest {
         assertEquals(JsonPrimitive(1L), obj["b"], "field after ext must still parse")
         assertTrue(obj.containsKey("a"))
     }
+
+    @Test
+    fun decodesAllExtTypesAndBinTypesAndFloat() {
+        // Test Float (0xca) -> 1.0f (0x3f800000)
+        val floatBytes = byteArrayOf(0xCA.toByte(), 0x3F, 0x80.toByte(), 0x00, 0x00)
+        assertEquals(JsonPrimitive(1.0), MsgPack.decode(floatBytes))
+
+        // Test Bin8 (0xc4), Bin16 (0xc5), Bin32 (0xc6)
+        val bin8 = byteArrayOf(0xC4.toByte(), 0x03, 'A'.code.toByte(), 'B'.code.toByte(), 'C'.code.toByte())
+        assertEquals(JsonPrimitive("ABC"), MsgPack.decode(bin8))
+
+        val bin16 = byteArrayOf(0xC5.toByte(), 0x00, 0x02, 'X'.code.toByte(), 'Y'.code.toByte())
+        assertEquals(JsonPrimitive("XY"), MsgPack.decode(bin16))
+
+        val bin32 = byteArrayOf(0xC6.toByte(), 0x00, 0x00, 0x00, 0x01, 'Z'.code.toByte())
+        assertEquals(JsonPrimitive("Z"), MsgPack.decode(bin32))
+
+        // Test all ext types: fixext2 (0xd5), fixext4 (0xd6), fixext8 (0xd7), fixext16 (0xd8), ext8 (0xc7), ext16 (0xc8), ext32 (0xc9)
+        val exts =
+            listOf(
+                byteArrayOf(0xD5.toByte(), 0x01, 0x00, 0x00), // fixext2 (type + 2 bytes)
+                byteArrayOf(0xD6.toByte(), 0x01, 0, 0, 0, 0), // fixext4
+                byteArrayOf(0xD7.toByte(), 0x01, 0, 0, 0, 0, 0, 0, 0, 0), // fixext8
+                byteArrayOf(0xD8.toByte(), 0x01) + ByteArray(16), // fixext16
+                byteArrayOf(0xC7.toByte(), 0x02, 0x01, 0x00, 0x00), // ext8 len 2
+                byteArrayOf(0xC8.toByte(), 0x00, 0x01, 0x01, 0x00), // ext16 len 1
+                byteArrayOf(0xC9.toByte(), 0x00, 0x00, 0x00, 0x01, 0x01, 0x00), // ext32 len 1
+            )
+        for (ext in exts) {
+            assertEquals(kotlinx.serialization.json.JsonNull, MsgPack.decode(ext))
+        }
+
+        // Unknown byte falls back to JsonNull
+        assertEquals(kotlinx.serialization.json.JsonNull, MsgPack.decode(byteArrayOf(0xC1.toByte())))
+    }
+
+    @Test
+    fun decodesUint64OverflowingLongAsString() {
+        // uint64 (0xcf) with 0xFFFFFFFFFFFFFFFF -> ULong max as String
+        val bytes = byteArrayOf(0xCF.toByte(), -1, -1, -1, -1, -1, -1, -1, -1)
+        val decoded = MsgPack.decode(bytes)
+        assertEquals(JsonPrimitive("18446744073709551615"), decoded)
+    }
+
+    @Test
+    fun roundTripsStr8Str16Str32AndIntSizes() {
+        val s8 = "A".repeat(35) // >31 -> str8 (0xd9)
+        val s16 = "B".repeat(300) // >255 -> str16 (0xda)
+        val obj =
+            buildJsonObject {
+                put("s8", s8)
+                put("s16", s16)
+                put("neg8", -100) // int8 (0xd0)
+                put("neg16", -3000) // int16 (0xd1)
+                put("neg32", -100000) // int32 (0xd2)
+            }
+        roundTrip(obj)
+    }
 }

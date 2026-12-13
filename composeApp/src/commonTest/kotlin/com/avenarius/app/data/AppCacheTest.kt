@@ -132,4 +132,42 @@ class AppCacheTest {
         cache.clearAll()
         assertEquals(0L, cache.sizeBytes())
     }
+
+    @Test
+    fun downloadedFilesRoundTrip() {
+        val cache = AppCache(InMemoryStorage())
+        assertTrue(cache.downloadedFiles().isEmpty())
+
+        cache.saveDownloadedFiles(mapOf(101L to "content://downloads/101", 102L to "content://downloads/102"))
+        assertEquals(mapOf(101L to "content://downloads/101", 102L to "content://downloads/102"), cache.downloadedFiles())
+    }
+
+    @Test
+    fun pinnedContactsRoundTripAndFilterByUserId() {
+        val storage = InMemoryStorage()
+        val cache = AppCache(storage)
+        val contacts = listOf(UserInfo(id = 55L, name = "Иван"))
+
+        assertTrue(cache.loadPinnedContacts(100L).isEmpty())
+
+        cache.savePinnedContacts(100L, contacts)
+        assertEquals(contacts, cache.loadPinnedContacts(100L))
+        assertTrue(cache.loadPinnedContacts(999L).isEmpty(), "another user's pinned contacts must not match")
+
+        // Saving an empty list drops the blob
+        cache.savePinnedContacts(100L, emptyList())
+        assertTrue(cache.loadPinnedContacts(100L).isEmpty())
+        assertNull(storage.blobs["pinned_contacts"])
+    }
+
+    @Test
+    fun legacyKeyValueSessionOfAnotherAccountIsDiscarded() {
+        val storage = InMemoryStorage()
+        val raw = kotlinx.serialization.json.Json.encodeToString(CachedSession.serializer(), session(100L))
+        storage.map["cache_session"] = raw
+
+        val cache = AppCache(storage)
+        assertNull(cache.loadSession(999L), "legacy session belonging to another user must return null")
+        assertNull(storage.map["cache_session"], "legacy session entry is removed even if account differed")
+    }
 }

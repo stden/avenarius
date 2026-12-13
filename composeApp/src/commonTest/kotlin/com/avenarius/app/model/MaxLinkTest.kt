@@ -80,4 +80,14 @@ class MaxLinkTest {
         assertEquals("abc123", link.token)
         assertEquals("max.ru/g/abc123", link.link)
     }
+
+    @Test
+    fun parseGroupCallInviteExtractsTokenOrParsesRawId() {
+        assertEquals(MaxLink.JoinCall("call-abc_123"), parseGroupCallInvite("https://max.ru/joincall/call-abc_123"))
+        assertEquals(MaxLink.JoinCall("call-abc_123"), parseGroupCallInvite("joincall/call-abc_123"))
+        assertEquals(MaxLink.JoinCall("call-abc_123"), parseGroupCallInvite("/call-abc_123"))
+        assertEquals(MaxLink.JoinCall("call-abc_123"), parseGroupCallInvite("call-abc_123"))
+        assertNull(parseGroupCallInvite("invalid space token"))
+        assertNull(parseGroupCallInvite("!!!bad_chars!!!"))
+    }
 }

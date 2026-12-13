@@ -135,6 +135,16 @@ class TextFormattersAndUiDeduplicationTest {
     }
 
     @Test
+    fun sanitizeFileNameStripsQuotesSlashesAndControlChars() {
+        assertEquals("report.pdf", sanitizeFileName("\"report.pdf\""))
+        assertEquals("folder_path_doc.docx", sanitizeFileName("folder/path\\doc.docx"))
+        assertEquals("clean.txt", sanitizeFileName("clean.txt\u0000\u0007\u001F"))
+        assertEquals("file", sanitizeFileName("   \"\"   "))
+        assertEquals("file", sanitizeFileName("\u0001\u0002"))
+        assertEquals("document v2.pdf", sanitizeFileName("  document v2.pdf  "))
+    }
+
+    @Test
     fun contactNameDialogSplitsOrPreservesNamesAndValidatesInput() =
         runSupportedComposeUiTest {
             var submitted: Pair<String, String>? = null

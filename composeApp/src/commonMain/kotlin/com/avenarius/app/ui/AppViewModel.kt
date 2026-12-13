@@ -1178,6 +1178,29 @@ class AppViewModel(
                     }
                 }
         }
+        // Offload user districts computation to ioDispatcher
+        viewModelScope.launch(ioDispatcher) {
+            _state
+                .distinctUntilChanged { a, b ->
+                    a.spreadsheet === b.spreadsheet &&
+                        a.account?.userId == b.account?.userId &&
+                        a.contactsList === b.contactsList &&
+                        a.groupMembers === b.groupMembers &&
+                        a.groupMemberList === b.groupMemberList &&
+                        a.viewingUser === b.viewingUser
+                }
+                .collect { s ->
+                    val districts = resolveKnownUserDistricts(
+                        spreadsheet = s.spreadsheet,
+                        myId = s.account?.userId ?: -1L,
+                        contactsList = s.contactsList,
+                        groupMembers = s.groupMembers,
+                        groupMemberList = s.groupMemberList,
+                        viewingUser = s.viewingUser,
+                    )
+                    _state.update { it.copy(userDistricts = districts) }
+                }
+        }
         // Auto-login if we already have a token.
         if (prefs.token == null) {
             _state.update { it.copy(screen = Screen.LOGIN) }
@@ -2413,7 +2436,7 @@ class AppViewModel(
                 val groupChats =
                     _state.value.chats
                         .filter { !it.isDialog && !it.isChannel }
-                        .sortedByDescending { it.participantsCount ?: 0 }
+                        .sortedByDescending { it.participantsCount }
                         .take(5)
                 val groupMessagesByChatId = LinkedHashMap<Long, List<Message>>()
                 if (hasUnresolvedEntries) {
@@ -2787,8 +2810,7 @@ class AppViewModel(
     )
 
     private fun normalizePersonNameToken(raw: String): String {
-        val clean = raw.lowercase().replace('ё', 'е').trim('-')
-        return when (clean) {
+        return when (val clean = raw.lowercase().replace('ё', 'е').trim('-')) {
             "наталья" -> "наталия"
             "софья" -> "софия"
             "дарья" -> "дария"
