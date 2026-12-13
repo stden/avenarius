@@ -97,6 +97,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 @Stable
 private class ChatScreenChatState {
@@ -413,7 +414,7 @@ internal fun ChatScreen(
     PlatformBackHandler(enabled = selecting) { ui.selected = emptySet() }
     LaunchedEffect(ui.flashId) {
         if (ui.flashId != null) {
-            delay(1600)
+            delay(1600.milliseconds)
             ui.flashId = null
         }
     }
@@ -452,6 +453,7 @@ internal fun ChatScreen(
                 if (firstUnread >= 0) listState.scrollToItem(firstUnread) else listState.scrollToEnd(messages.lastIndex)
                 positionedState.value = true
             }
+
             olderPrepended(messages.first().listKey(), anchor?.first) -> {
                 // Older page prepended: scroll back to the previously-top message.
                 val (key, offset) = anchor!!
@@ -519,7 +521,7 @@ internal fun ChatScreen(
     }
     val query = ui.searchQuery.trim().takeIf { ui.searchOpen && it.length >= 2 }
     LaunchedEffect(query) {
-        delay(400) // let typing settle before asking the server
+        delay(400.milliseconds) // let typing settle before asking the server
         onSearch(query ?: "")
     }
     val matches =
@@ -601,7 +603,7 @@ internal fun ChatScreen(
         if (spreadsheet == null) {
             value = emptyList()
         } else {
-            if (value.isNotEmpty()) delay(200)
+            if (value.isNotEmpty()) delay(200.milliseconds)
             value =
                 withContext(Dispatchers.Default) {
                     spreadsheet.matchChatContext(
@@ -672,7 +674,7 @@ internal fun ChatScreen(
         )
     }
     // Heading avatar: a 1:1 dialog uses the contact's photo; a group uses its own.
-    val headingAvatar = if (isDialog) otherUserId?.let { senderAvatars[it] } else chat?.avatarUrl
+    val headingAvatar = if (isDialog) otherUserId?.let { senderAvatars[it] } else chat.avatarUrl
     val cs = MaterialTheme.colorScheme
     val isSaved = chat?.isSavedMessages == true
     if (menus.attachLaunchersActive) {
@@ -795,12 +797,14 @@ internal fun ChatScreen(
                                 ui.editing = null
                                 setDraftText(ui.draftBeforeEdit, ui.spansBeforeEdit)
                             }
+
                             ui.pending.isNotEmpty() -> {
                                 onSendMedia(ui.pending, currentField.text)
                                 ui.pending = emptyList()
                                 setDraftText("")
                                 onDraftChange("")
                             }
+
                             else -> {
                                 onSend(currentField.text, currentSpans)
                                 setDraftText("")
@@ -824,19 +828,21 @@ internal fun ChatScreen(
             val swipeMaxPx = with(innerDensity) { 88.dp.toPx() }
             val incomingColor = incomingBubbleColor()
             val outgoingColor = outgoingBubbleColor()
-            val messageTextStyle = MessageTextStyle()
+            val messageTextStyle = messageTextStyle()
             val uriHandler = LocalUriHandler.current
             val activeSearchQuery = ui.searchQuery.trim().takeIf { ui.searchOpen && it.length >= 2 }
-            val onOpenMenu: (Message) -> Unit = remember(ui) { { ui.menuTarget = it } }
+            val currentUi by rememberUpdatedState(ui)
+            val currentSelectedState by rememberUpdatedState(currentSelected)
+            val onOpenMenu: (Message) -> Unit = remember { { target -> currentUi.menuTarget = target } }
             val onToggleSelected: (String) -> Unit =
-                remember(ui) {
+                remember {
                     { id ->
-                        val cur = currentSelected.value
-                        ui.selected = if (id in cur) cur - id else cur + id
+                        val cur = currentSelectedState.value
+                        currentUi.selected = if (id in cur) cur - id else cur + id
                     }
                 }
             val onJumpToId: (String) -> Unit = remember(jumpToMessage) { { id -> jumpToMessage(id) } }
-            val onAddContactPrompt: (AddContactPrompt) -> Unit = remember(ui) { { ui.addContactTarget = it } }
+            val onAddContactPrompt: (AddContactPrompt) -> Unit = remember { { target -> currentUi.addContactTarget = target } }
             Column(Modifier.weight(1f).fillMaxWidth()) {
                 ChatErrorBanner(error = error, onDismiss = onDismissError)
                 Box(Modifier.weight(1f).fillMaxWidth()) {

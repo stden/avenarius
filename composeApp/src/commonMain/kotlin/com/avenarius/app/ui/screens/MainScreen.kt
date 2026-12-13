@@ -55,7 +55,6 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,7 +79,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -115,11 +113,11 @@ import com.avenarius.app.ui.formatListTime
 import com.avenarius.app.ui.formatTypingText
 import com.avenarius.app.ui.normalizeContactPhone
 import com.avenarius.app.ui.rememberAppReviewLauncher
-import com.avenarius.app.ui.resolveKnownUserDistricts
 import com.avenarius.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 internal val CHAT_AVATAR = 54.dp
 
@@ -153,17 +151,11 @@ internal fun MainScreen(
     stateState: State<AppState>,
     vm: AppViewModel,
 ) {
-    val activeTab by remember(stateState) { derivedStateOf { stateState.value.tab } }
-    val notice by remember(stateState) { derivedStateOf { stateState.value.notice } }
-    val connecting by remember(stateState) {
-        derivedStateOf {
-            val s = stateState.value
-            if (s.reconnecting) (if (s.syncedOnce) "Переподключение…" else "Подключение…") else null
-        }
-    }
-    val unreadChats by remember(stateState) {
-        derivedStateOf { stateState.value.chats.count { it.unreadCount > 0 && !it.muted } }
-    }
+    val s = stateState.value
+    val activeTab = s.tab
+    val notice = s.notice
+    val connecting = if (s.reconnecting) (if (s.syncedOnce) "Переподключение…" else "Подключение…") else null
+    val unreadChats = s.chats.count { it.unreadCount > 0 && !it.muted }
 
     // Non-null opens NewChatSheet on that tab (0 = Чат, 1 = Группа, 2 = Канал).
     var newChatTab by remember { mutableStateOf<Int?>(null) }
@@ -208,7 +200,7 @@ internal fun MainScreen(
     val searching = searchActive && activeTab == Tab.CHATS
     LaunchedEffect(chatQuery, searching) {
         if (searching && chatQuery.trim().length >= 2) {
-            delay(350) // let typing settle before hitting the network
+            delay(350.milliseconds) // let typing settle before hitting the network
             vm.searchUsers(chatQuery)
             vm.searchAllMessages(chatQuery)
         } else if (newChatTab == null) {
@@ -278,7 +270,7 @@ internal fun MainScreen(
         )
     }
     if (showInviteLink) {
-        val accountLink by remember(stateState) { derivedStateOf { stateState.value.account?.link } }
+        val accountLink = s.account?.link
         InviteViaLinkSheet(
             accountLink = accountLink,
             onCopyNotice = { vm.showNotice("Ссылка скопирована") },
@@ -286,18 +278,11 @@ internal fun MainScreen(
         )
     }
     newChatTab?.let { initialTab ->
-        val searchResults by remember(stateState) { derivedStateOf { stateState.value.searchResults } }
-        val isSearching by remember(stateState) { derivedStateOf { stateState.value.searching } }
-        val contactsList by remember(stateState) { derivedStateOf { stateState.value.contactsList } }
-        val myId by remember(stateState) { derivedStateOf { stateState.value.account?.userId ?: -1L } }
-        val spreadsheet by remember(stateState) { derivedStateOf { stateState.value.spreadsheet } }
-        val groupMembers by remember(stateState) { derivedStateOf { stateState.value.groupMembers } }
-        val groupMemberList by remember(stateState) { derivedStateOf { stateState.value.groupMemberList } }
-        val viewingUser by remember(stateState) { derivedStateOf { stateState.value.viewingUser } }
-        val userDistricts =
-            remember(spreadsheet, myId, contactsList, groupMembers, groupMemberList, viewingUser) {
-                resolveKnownUserDistricts(spreadsheet, myId, contactsList, groupMembers, groupMemberList, viewingUser)
-            }
+        val searchResults = s.searchResults
+        val isSearching = s.searching
+        val contactsList = s.contactsList
+        val myId = s.account?.userId ?: -1L
+        val userDistricts = s.userDistricts
         NewChatSheet(
             initialTab = initialTab,
             searchResults = searchResults,
@@ -424,14 +409,15 @@ private fun MainChatsTabHost(
     closeSearch: () -> Unit,
     onEditFolder: (ChatFolder) -> Unit,
 ) {
-    val chats by remember(stateState) { derivedStateOf { stateState.value.chats } }
-    val myId by remember(stateState) { derivedStateOf { stateState.value.account?.userId ?: -1L } }
-    val contactsList by remember(stateState) { derivedStateOf { stateState.value.contactsList } }
-    val peers by remember(stateState) { derivedStateOf { stateState.value.groupMembers } }
-    val online by remember(stateState) { derivedStateOf { stateState.value.onlineUsers } }
-    val drafts by remember(stateState) { derivedStateOf { stateState.value.drafts } }
-    val rawTyping by remember(stateState) { derivedStateOf { stateState.value.typing } }
-    val contactsMap by remember(stateState) { derivedStateOf { stateState.value.contacts } }
+    val s = stateState.value
+    val chats = s.chats
+    val myId = s.account?.userId ?: -1L
+    val contactsList = s.contactsList
+    val peers = s.groupMembers
+    val online = s.onlineUsers
+    val drafts = s.drafts
+    val rawTyping = s.typing
+    val contactsMap = s.contacts
     val typingMap =
         remember(rawTyping, chats, contactsMap) {
             if (rawTyping.isEmpty()) {
@@ -445,31 +431,15 @@ private fun MainChatsTabHost(
                 }
             }
         }
-    val searchResults by remember(stateState, searching) {
-        derivedStateOf { if (searching) stateState.value.searchResults else emptyList() }
-    }
-    val searchingRemote by remember(stateState, searching) {
-        derivedStateOf { searching && stateState.value.searching }
-    }
-    val messageHits by remember(stateState, searching) {
-        derivedStateOf { if (searching) stateState.value.messageHits else emptyList() }
-    }
-    val hasMoreSearch by remember(stateState, searching) {
-        derivedStateOf { searching && stateState.value.searchMarker != null }
-    }
-    val isRefreshing by remember(stateState) { derivedStateOf { stateState.value.refreshing } }
-    val folders by remember(stateState) { derivedStateOf { stateState.value.folders } }
-    val folderOrder by remember(stateState) { derivedStateOf { stateState.value.folderOrder } }
-    val showRatePrompt by remember(stateState) {
-        derivedStateOf { stateState.value.showRatePrompt && stateState.value.call == null }
-    }
-    val spreadsheet by remember(stateState) { derivedStateOf { stateState.value.spreadsheet } }
-    val groupMemberList by remember(stateState) { derivedStateOf { stateState.value.groupMemberList } }
-    val viewingUser by remember(stateState) { derivedStateOf { stateState.value.viewingUser } }
-    val userDistricts =
-        remember(spreadsheet, myId, contactsList, peers, groupMemberList, viewingUser) {
-            resolveKnownUserDistricts(spreadsheet, myId, contactsList, peers, groupMemberList, viewingUser)
-        }
+    val searchResults = if (searching) s.searchResults else emptyList()
+    val searchingRemote = searching && s.searching
+    val messageHits = if (searching) s.messageHits else emptyList()
+    val hasMoreSearch = searching && s.searchMarker != null
+    val isRefreshing = s.refreshing
+    val folders = s.folders
+    val folderOrder = s.folderOrder
+    val showRatePrompt = s.showRatePrompt && s.call == null
+    val userDistricts = s.userDistricts
     ChatsTab(
         chats = chats,
         myId = myId,
@@ -518,19 +488,8 @@ private fun MainContactsTabHost(
     stateState: State<AppState>,
     vm: AppViewModel,
 ) {
-    val contactsList by remember(stateState) { derivedStateOf { stateState.value.contactsList } }
-    val onlineUsers by remember(stateState) { derivedStateOf { stateState.value.onlineUsers } }
-    val presence by remember(stateState) { derivedStateOf { stateState.value.presence } }
-    val myId by remember(stateState) { derivedStateOf { stateState.value.account?.userId ?: -1L } }
-    val spreadsheet by remember(stateState) { derivedStateOf { stateState.value.spreadsheet } }
-    val groupMembers by remember(stateState) { derivedStateOf { stateState.value.groupMembers } }
-    val groupMemberList by remember(stateState) { derivedStateOf { stateState.value.groupMemberList } }
-    val viewingUser by remember(stateState) { derivedStateOf { stateState.value.viewingUser } }
-    val userDistricts =
-        remember(spreadsheet, myId, contactsList, groupMembers, groupMemberList, viewingUser) {
-            resolveKnownUserDistricts(spreadsheet, myId, contactsList, groupMembers, groupMemberList, viewingUser)
-        }
-    ContactsTab(contactsList, onlineUsers, presence, vm::openUser, userDistricts = userDistricts)
+    val s = stateState.value
+    ContactsTab(s.contactsList, s.onlineUsers, s.presence, vm::openUser, userDistricts = s.userDistricts)
 }
 
 @Composable
@@ -539,29 +498,30 @@ private fun MainSettingsTabHost(
     vm: AppViewModel,
     onEditFolder: (ChatFolder) -> Unit,
 ) {
-    val account by remember(stateState) { derivedStateOf { stateState.value.account } }
-    val theme by remember(stateState) { derivedStateOf { stateState.value.theme } }
-    val accent by remember(stateState) { derivedStateOf { stateState.value.accent } }
-    val uiScale by remember(stateState) { derivedStateOf { stateState.value.uiScale } }
-    val fontScale by remember(stateState) { derivedStateOf { stateState.value.fontScale } }
-    val wallpaper by remember(stateState) { derivedStateOf { stateState.value.wallpaper } }
-    val demoMode by remember(stateState) { derivedStateOf { stateState.value.demoMode } }
-    val privacy by remember(stateState) { derivedStateOf { stateState.value.privacy } }
-    val dataCacheBytes by remember(stateState) { derivedStateOf { stateState.value.dataCacheBytes } }
-    val imageCacheBytes by remember(stateState) { derivedStateOf { stateState.value.imageCacheBytes } }
-    val sendOnEnter by remember(stateState) { derivedStateOf { stateState.value.sendOnEnter } }
-    val quickReaction by remember(stateState) { derivedStateOf { stateState.value.quickReaction } }
-    val reactionsMenu by remember(stateState) { derivedStateOf { stateState.value.reactionsMenu } }
-    val sessions by remember(stateState) { derivedStateOf { stateState.value.sessions } }
-    val blockedUsers by remember(stateState) { derivedStateOf { stateState.value.blockedUsers } }
-    val folders by remember(stateState) { derivedStateOf { stateState.value.folders } }
-    val spreadsheetUrl by remember(stateState) { derivedStateOf { stateState.value.spreadsheetUrl } }
-    val spreadsheet by remember(stateState) { derivedStateOf { stateState.value.spreadsheet } }
-    val spreadsheetLoading by remember(stateState) { derivedStateOf { stateState.value.spreadsheetLoading } }
-    val spreadsheetError by remember(stateState) { derivedStateOf { stateState.value.spreadsheetError } }
-    val spreadsheetNeedsAuth by remember(stateState) { derivedStateOf { stateState.value.spreadsheetNeedsAuth } }
-    val spreadsheetContactImport by remember(stateState) { derivedStateOf { stateState.value.spreadsheetContactImport } }
-    val contactsList by remember(stateState) { derivedStateOf { stateState.value.contactsList } }
+    val s = stateState.value
+    val account = s.account
+    val theme = s.theme
+    val accent = s.accent
+    val uiScale = s.uiScale
+    val fontScale = s.fontScale
+    val wallpaper = s.wallpaper
+    val demoMode = s.demoMode
+    val privacy = s.privacy
+    val dataCacheBytes = s.dataCacheBytes
+    val imageCacheBytes = s.imageCacheBytes
+    val sendOnEnter = s.sendOnEnter
+    val quickReaction = s.quickReaction
+    val reactionsMenu = s.reactionsMenu
+    val sessions = s.sessions
+    val blockedUsers = s.blockedUsers
+    val folders = s.folders
+    val spreadsheetUrl = s.spreadsheetUrl
+    val spreadsheet = s.spreadsheet
+    val spreadsheetLoading = s.spreadsheetLoading
+    val spreadsheetError = s.spreadsheetError
+    val spreadsheetNeedsAuth = s.spreadsheetNeedsAuth
+    val spreadsheetContactImport = s.spreadsheetContactImport
+    val contactsList = s.contactsList
     val existingContactPhones =
         remember(contactsList) {
             contactsList
@@ -710,7 +670,7 @@ private fun FloatingNav(
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         val fabState = animateFloatAsState(if (hasFab) 1f else 0f, label = "fab")
-        val showFab by remember(fabState) { derivedStateOf { fabState.value > 0f } }
+        val showFab = fabState.value > 0f
         // The slot keeps its size on every tab (only the button fades), so the bar never moves.
         Box(Modifier.align(Alignment.End).size(FAB)) {
             if (showFab) {

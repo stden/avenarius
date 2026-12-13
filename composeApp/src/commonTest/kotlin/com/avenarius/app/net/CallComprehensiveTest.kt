@@ -55,6 +55,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 private class RecordingCallEngine(
     private val offerSdp: String = "v=0\r\na=ice-ufrag:callerUfrag\r\n",
@@ -216,9 +217,9 @@ private suspend fun awaitUntil(
     timeoutMs: Long = 3_000,
     predicate: () -> Boolean,
 ) {
-    withTimeout(timeoutMs) {
+    withTimeout(timeoutMs.milliseconds) {
         while (!predicate()) {
-            delay(10)
+            delay(10.milliseconds)
         }
     }
 }
@@ -474,7 +475,7 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
                     ),
                 )
                 signaling.events.emit(CallSignaling.SignalingEvent.PeerRegistered(100L))
-                delay(40)
+                delay(40.milliseconds)
                 assertEquals(CallStatus.DIALING, session.state.value?.status)
                 assertTrue(signaling.sentSdps.isEmpty())
 
@@ -564,9 +565,9 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
             socket.frames.send(Frame.Text("""{"notification":"participant-joined","participantId":302}"""))
             socket.frames.send(Frame.Text("""{"notification":"closed-conversation","reason":"DECLINED"}"""))
 
-            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(301L), withTimeout(3_000) { collected.receive() })
-            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(302L), withTimeout(3_000) { collected.receive() })
-            assertEquals(CallSignaling.SignalingEvent.Hungup("DECLINED"), withTimeout(3_000) { collected.receive() })
+            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(301L), withTimeout(3_000.milliseconds) { collected.receive() })
+            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(302L), withTimeout(3_000.milliseconds) { collected.receive() })
+            assertEquals(CallSignaling.SignalingEvent.Hungup("DECLINED"), withTimeout(3_000.milliseconds) { collected.receive() })
 
             sig.close()
             job.cancel()
@@ -625,8 +626,8 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
                 ),
             )
 
-            val c1 = withTimeout(3_000) { candidates.receive() }
-            val c2 = withTimeout(3_000) { candidates.receive() }
+            val c1 = withTimeout(3_000.milliseconds) { candidates.receive() }
+            val c2 = withTimeout(3_000.milliseconds) { candidates.receive() }
             assertEquals("candidate:1 1 udp 2122260223 192.168.1.10 51000 typ host", c1.candidate)
             assertEquals(910186980129L, c1.participantId)
             assertEquals("candidate:2 1 udp 1686052607 155.212.207.8 60123 typ relay", c2.candidate)
@@ -649,8 +650,8 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
                     """.trimIndent(),
                 ),
             )
-            assertTrue(withTimeout(3_000) { events.receive() } is CallSignaling.SignalingEvent.Connected)
-            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(402L), withTimeout(3_000) { events.receive() })
+            assertTrue(withTimeout(3_000.milliseconds) { events.receive() } is CallSignaling.SignalingEvent.Connected)
+            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(402L), withTimeout(3_000.milliseconds) { events.receive() })
 
             // 3) `participants-added` plural array notification filtering out self (100)
             socket.frames.send(
@@ -658,7 +659,7 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
                     """{"notification":"participants-added","participants":[{"id":100},{"id":405}]}""",
                 ),
             )
-            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(405L), withTimeout(3_000) { events.receive() })
+            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(405L), withTimeout(3_000.milliseconds) { events.receive() })
 
             sig.close()
             j1.cancel()
@@ -808,7 +809,7 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
                         put("isVideo", false)
                     },
             )
-            val audioPush = withTimeout(3_000) { received.receive() }
+            val audioPush = withTimeout(3_000.milliseconds) { received.receive() }
             assertEquals("call-fallback-1", audioPush.conversationId)
             assertEquals(701L, audioPush.callerId)
             assertEquals(801L, audioPush.chatId)
@@ -824,7 +825,7 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
                         put("callType", "VIDEO")
                     },
             )
-            val videoPush = withTimeout(3_000) { received.receive() }
+            val videoPush = withTimeout(3_000.milliseconds) { received.receive() }
             assertEquals("call-video-2", videoPush.conversationId)
             assertEquals(702L, videoPush.callerId)
             assertEquals(CallKind.VIDEO, videoPush.kind)
@@ -1105,7 +1106,7 @@ class CallComprehensiveTest : BaseAppViewModelTest() {
                 ),
             )
 
-            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(401L), withTimeout(3_000) { events.receive() })
+            assertEquals(CallSignaling.SignalingEvent.PeerRegistered(401L), withTimeout(3_000.milliseconds) { events.receive() })
             assertTrue(events.tryReceive().isFailure)
 
             sig.close()

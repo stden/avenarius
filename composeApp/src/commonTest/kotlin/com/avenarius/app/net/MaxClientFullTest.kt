@@ -36,6 +36,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 private class FakePacketTransport(
     override val host: String = "api.oneme.ru",
@@ -855,7 +856,7 @@ class MaxClientFullTest {
             // Pre-emit NOTIF_ATTACH ready signals (replay buffer = 8) for videoId=501 and fileId=601
             transport.events.emit(136 to buildJsonObject { put("videoId", 501L) })
             transport.events.emit(136 to buildJsonObject { put("fileId", 601L) })
-            delay(20)
+            delay(20.milliseconds)
 
             assertEquals(
                 OutAttach.Video(501L, "vid-tok"),
@@ -1103,14 +1104,14 @@ class MaxClientFullTest {
                     },
             )
 
-            assertEquals("пуш!", withTimeout(3_000) { incomingCh.receive() })
-            assertEquals(ReadMark(30L, 20L, 777L), withTimeout(3_000) { markCh.receive() })
-            assertTrue(withTimeout(3_000) { presCh.receive() }.online)
-            assertEquals(TypingEvent(30L, 20L), withTimeout(3_000) { typingCh.receive() })
-            assertEquals("🔥", withTimeout(3_000) { reactCh.receive() }.reactions.single().emoji)
-            assertEquals(-999L, withTimeout(3_000) { chatCh.receive() })
-            assertEquals(listOf("101", "102"), withTimeout(3_000) { delCh.receive() }.messageIds)
-            assertEquals(CallKind.VIDEO, withTimeout(3_000) { callCh.receive() })
+            assertEquals("пуш!", withTimeout(3_000.milliseconds) { incomingCh.receive() })
+            assertEquals(ReadMark(30L, 20L, 777L), withTimeout(3_000.milliseconds) { markCh.receive() })
+            assertTrue(withTimeout(3_000.milliseconds) { presCh.receive() }.online)
+            assertEquals(TypingEvent(30L, 20L), withTimeout(3_000.milliseconds) { typingCh.receive() })
+            assertEquals("🔥", withTimeout(3_000.milliseconds) { reactCh.receive() }.reactions.single().emoji)
+            assertEquals(-999L, withTimeout(3_000.milliseconds) { chatCh.receive() })
+            assertEquals(listOf("101", "102"), withTimeout(3_000.milliseconds) { delCh.receive() }.messageIds)
+            assertEquals(CallKind.VIDEO, withTimeout(3_000.milliseconds) { callCh.receive() })
 
             jobs.forEach { it.cancel() }
         }

@@ -36,6 +36,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 private class FakeSignalingSocket : SignalingSocket {
     val frames = Channel<Frame>(Channel.UNLIMITED)
@@ -188,9 +189,9 @@ private suspend fun awaitCondition(
     timeoutMs: Long = 3_000,
     predicate: () -> Boolean,
 ) {
-    withTimeout(timeoutMs) {
+    withTimeout(timeoutMs.milliseconds) {
         while (!predicate()) {
-            delay(10)
+            delay(10.milliseconds)
         }
     }
 }
@@ -244,9 +245,9 @@ class CallSessionAndSignalingTest {
                 )
             try {
                 session.enterGroupCall()
-                withTimeout(3_000) { created.await() }
-                assertEquals(invite, withTimeout(3_000) { joined.await() })
-                assertTrue("tgt=start" in withTimeout(3_000) { url.await() })
+                withTimeout(3_000.milliseconds) { created.await() }
+                assertEquals(invite, withTimeout(3_000.milliseconds) { joined.await() })
+                assertTrue("tgt=start" in withTimeout(3_000.milliseconds) { url.await() })
                 assertFalse(engine.micOn)
                 assertEquals(invite.url, session.state.value?.inviteUrl)
 
@@ -478,11 +479,11 @@ class CallSessionAndSignalingTest {
             fakeSocket.frames.send(Frame.Text("""{"notification":"hungup","reason":"BUSY"}"""))
 
             awaitCondition { fakeSocket.sent.contains("pong") }
-            assertEquals("v=0", withTimeout(3_000) { sdps.receive() }.sdp)
-            assertEquals("ice:1", withTimeout(3_000) { cands.receive() }.candidate)
+            assertEquals("v=0", withTimeout(3_000.milliseconds) { sdps.receive() }.sdp)
+            assertEquals("ice:1", withTimeout(3_000.milliseconds) { cands.receive() }.candidate)
 
             val collected = mutableListOf<CallSignaling.SignalingEvent>()
-            repeat(7) { collected += withTimeout(3_000) { events.receive() } }
+            repeat(7) { collected += withTimeout(3_000.milliseconds) { events.receive() } }
             assertTrue(collected.any { it is CallSignaling.SignalingEvent.Connected })
             assertTrue(collected.any { it == CallSignaling.SignalingEvent.Accepted(55L) })
             assertTrue(collected.any { it == CallSignaling.SignalingEvent.PeerRegistered(56L) })
@@ -493,7 +494,7 @@ class CallSessionAndSignalingTest {
 
             // Clean server close emits Hungup("connection closed")
             fakeSocket.frames.close()
-            assertEquals(CallSignaling.SignalingEvent.Hungup("connection closed"), withTimeout(3_000) { events.receive() })
+            assertEquals(CallSignaling.SignalingEvent.Hungup("connection closed"), withTimeout(3_000.milliseconds) { events.receive() })
 
             sig.close()
             c1.cancel()
@@ -512,7 +513,7 @@ class CallSessionAndSignalingTest {
             val errCollector = launch(start = CoroutineStart.UNDISPATCHED) { errSig.events.collect { errEvents.send(it) } }
             errSig.connect()
             errSocket.frames.close(RuntimeException("boom"))
-            assertEquals(CallSignaling.SignalingEvent.Hungup("connection lost"), withTimeout(3_000) { errEvents.receive() })
+            assertEquals(CallSignaling.SignalingEvent.Hungup("connection lost"), withTimeout(3_000.milliseconds) { errEvents.receive() })
             errSig.close()
             errCollector.cancel()
         }
@@ -554,18 +555,18 @@ class CallSessionAndSignalingTest {
                 )
             try {
                 session.placeCall(peerId = 2L, chatId = 3L, isVideo = false)
-                assertEquals(2L, withTimeout(3_000) { requested.receive() })
+                assertEquals(2L, withTimeout(3_000.milliseconds) { requested.receive() })
                 session.hangup()
                 assertEquals(CallStatus.ENDED, session.state.value?.status)
                 assertNull(session.engine)
                 session.clear()
 
                 session.placeCall(peerId = 4L, chatId = 5L, isVideo = false)
-                assertEquals(4L, withTimeout(3_000) { requested.receive() })
-                assertEquals("next", withTimeout(3_000) { connectedSetups.receive() })
+                assertEquals(4L, withTimeout(3_000.milliseconds) { requested.receive() })
+                assertEquals("next", withTimeout(3_000.milliseconds) { connectedSetups.receive() })
                 lateSetup.complete(sampleSetup.copy(conversationId = "late"))
 
-                assertEquals(Triple<String, String, Long?>("late", "CANCELED", 2L), withTimeout(3_000) { hangups.receive() })
+                assertEquals(Triple<String, String, Long?>("late", "CANCELED", 2L), withTimeout(3_000.milliseconds) { hangups.receive() })
                 assertTrue(connectedSetups.tryReceive().isFailure)
                 val current = assertNotNull(session.state.value)
                 assertEquals("next", current.conversationId)
@@ -610,7 +611,7 @@ class CallSessionAndSignalingTest {
                 assertTrue(signaling.sentNegotiation.isEmpty())
 
                 signaling.events.emit(CallSignaling.SignalingEvent.PeerRegistered(500L))
-                withTimeout(3_000) { firstSendStarted.await() }
+                withTimeout(3_000.milliseconds) { firstSendStarted.await() }
                 engine.events.emit(CallEngineEvent.LocalCandidate("late-ice", "0", 0))
                 releaseFirstSend.complete(Unit)
                 awaitCondition { signaling.sentCandidates.size == 3 }
@@ -652,11 +653,11 @@ class CallSessionAndSignalingTest {
                 session.placeCall(peerId = 2L, chatId = 3L, isVideo = false)
                 awaitCondition { signaling.connected }
                 signaling.events.emit(CallSignaling.SignalingEvent.PeerRegistered(500L))
-                withTimeout(3_000) { offerStarted.await() }
+                withTimeout(3_000.milliseconds) { offerStarted.await() }
 
                 call.engine.events.emit(CallEngineEvent.LocalCandidate("candidate:old ufrag old", "0", 0))
                 // The second rendezvous proves the collector has already handed off the first offer.
-                withTimeout(3_000) {
+                withTimeout(3_000.milliseconds) {
                     signaling.remoteSdp.emit(CallSignaling.RemoteSdp("offer", "server-offer", 777L))
                     signaling.remoteSdp.emit(CallSignaling.RemoteSdp("offer", "server-reoffer", 777L))
                 }
@@ -720,7 +721,7 @@ class CallSessionAndSignalingTest {
                 session.placeCall(peerId = 2L, chatId = 3L, isVideo = false)
                 awaitCondition { signaling.mediaUpdates == listOf(true to false) }
                 session.toggleMic()
-                withTimeout(3_000) { mutedSendStarted.await() }
+                withTimeout(3_000.milliseconds) { mutedSendStarted.await() }
                 session.toggleCamera()
                 session.toggleMic()
                 releaseMutedSend.complete(Unit)
@@ -968,7 +969,7 @@ class CallSessionAndSignalingTest {
             prevGen = sigGenerations
             session.accept()
             awaitCondition { sigGenerations > prevGen && currentSig.acceptedArgs == (true to false) }
-            delay(50)
+            delay(50.milliseconds)
             currentSig.events.emit(CallSignaling.SignalingEvent.Hungup("BUSY"))
             awaitCondition { session.state.value?.status == CallStatus.ENDED && currentEngine.closed }
             assertEquals("Абонент занят", session.state.value?.endReason)
@@ -1071,7 +1072,7 @@ class CallSessionAndSignalingTest {
 
             // SFU ICE leg connects BEFORE peer answers -> must remain DIALING with ringingPeer = true
             currentEngine.events.emit(CallEngineEvent.Connected)
-            delay(50)
+            delay(50.milliseconds)
             assertEquals(CallStatus.DIALING, session.state.value?.status)
             assertTrue(session.state.value?.ringingPeer == true)
 

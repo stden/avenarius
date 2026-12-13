@@ -120,6 +120,7 @@ import com.avenarius.app.ui.theme.outgoingBubbleColor
 import com.avenarius.app.util.formatElapsedDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun ReplyBanner(
@@ -515,7 +516,7 @@ internal fun ChatSearchBar(
     LaunchedEffect(Unit) {
         // Opened from the ⋮ popup: focus taken while it is still closing is lost, and the
         // first typed text with it.
-        delay(250)
+        delay(250.milliseconds)
         focus.requestFocus()
     }
     Row(
@@ -605,7 +606,7 @@ internal fun RecordingTimerText(color: Color) {
     var recordedSeconds by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(1000)
+            delay(1000.milliseconds)
             recordedSeconds++
         }
     }

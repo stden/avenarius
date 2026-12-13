@@ -46,6 +46,7 @@ import com.avenarius.app.ui.plural
 import com.avenarius.app.ui.theme.Radius
 import com.avenarius.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 private fun CenteredForm(content: @Composable ColumnScopeAlias.() -> Unit) {
@@ -252,7 +253,7 @@ private fun RestoreCodeStep(
         while (true) {
             secondsLeft = ((restore.resendAtMs - nowMillis()) / 1000).coerceAtLeast(0)
             if (secondsLeft == 0L) break
-            delay(1000)
+            delay(1000.milliseconds)
         }
     }
     EmailVerificationCodeForm(

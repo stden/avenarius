@@ -84,6 +84,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -1044,7 +1045,7 @@ class AppViewModel(
                     s.copy(typing = s.typing + (t.chatId to perChat))
                 }
                 launch {
-                    delay(TYPING_TTL_MS)
+                    delay(TYPING_TTL_MS.milliseconds)
                     pruneTyping(t.chatId)
                 }
             }
@@ -1170,7 +1171,7 @@ class AppViewModel(
                     if (snapshot != null) {
                         val dated = snapshot.copy(savedAt = nowMillis())
                         withContext(ioDispatcher) { cache.saveSession(dated) }
-                        delay(CACHE_WRITE_THROTTLE_MS)
+                        delay(CACHE_WRITE_THROTTLE_MS.milliseconds)
                     }
                 }
         }
@@ -1187,8 +1188,31 @@ class AppViewModel(
                     // is empty", so it is left alone rather than wiping a good cache.
                     if (open != null && open.second.isNotEmpty() && !_state.value.demoMode) {
                         withContext(ioDispatcher) { messageCache.save(open.first, open.second) }
-                        delay(CACHE_WRITE_THROTTLE_MS)
+                        delay(CACHE_WRITE_THROTTLE_MS.milliseconds)
                     }
+                }
+        }
+        // Offload user districts computation to ioDispatcher
+        viewModelScope.launch(ioDispatcher) {
+            _state
+                .distinctUntilChanged { a, b ->
+                    a.spreadsheet === b.spreadsheet &&
+                        a.account?.userId == b.account?.userId &&
+                        a.contactsList === b.contactsList &&
+                        a.groupMembers === b.groupMembers &&
+                        a.groupMemberList === b.groupMemberList &&
+                        a.viewingUser === b.viewingUser
+                }
+                .collect { s ->
+                    val districts = resolveKnownUserDistricts(
+                        spreadsheet = s.spreadsheet,
+                        myId = s.account?.userId ?: -1L,
+                        contactsList = s.contactsList,
+                        groupMembers = s.groupMembers,
+                        groupMemberList = s.groupMemberList,
+                        viewingUser = s.viewingUser,
+                    )
+                    _state.update { it.copy(userDistricts = districts) }
                 }
         }
         // Auto-login if we already have a token.
@@ -1338,7 +1362,7 @@ class AppViewModel(
         draftFlushJob?.cancel()
         draftFlushJob =
             viewModelScope.launch {
-                delay(DRAFT_FLUSH_DELAY_MS)
+                delay(DRAFT_FLUSH_DELAY_MS.milliseconds)
                 persistDrafts()
             }
     }
@@ -1501,7 +1525,7 @@ class AppViewModel(
                         // or half-dead) socket can never succeed — start each attempt fresh.
                         runCatching { client.disconnect() }
                         _state.update { it.copy(reconnecting = true) }
-                        delay(backoff)
+                        delay(backoff.milliseconds)
                         backoff = (backoff * 2).coerceAtMost(20_000L)
                     }
                 }
@@ -2348,7 +2372,7 @@ class AppViewModel(
                 val groupChats =
                     _state.value.chats
                         .filter { !it.isDialog && !it.isChannel }
-                        .sortedByDescending { it.participantsCount ?: 0 }
+                        .sortedByDescending { it.participantsCount }
                         .take(5)
                 val groupMessagesByChatId = LinkedHashMap<Long, List<Message>>()
                 if (hasUnresolvedEntries) {
@@ -2485,7 +2509,7 @@ class AppViewModel(
                     val waitShortMs = shortWindowWaitMillis()
                     if (waitShortMs > 0L) {
                         publishProgress(waiting = true)
-                        delay(waitShortMs)
+                        delay(waitShortMs.milliseconds)
                         publishProgress(waiting = false)
                     }
 
@@ -2722,8 +2746,7 @@ class AppViewModel(
     )
 
     private fun normalizePersonNameToken(raw: String): String {
-        val clean = raw.lowercase().replace('ё', 'е').trim('-')
-        return when (clean) {
+        return when (val clean = raw.lowercase().replace('ё', 'е').trim('-')) {
             "наталья" -> "наталия"
             "софья" -> "софия"
             "дарья" -> "дария"
@@ -5000,7 +5023,7 @@ class AppViewModel(
         }
         phoneLookupTimes.lastOrNull()?.let { last ->
             val since = now - last
-            if (since < LOOKUP_MIN_SPACING_MS) delay(LOOKUP_MIN_SPACING_MS - since)
+            if (since < LOOKUP_MIN_SPACING_MS) delay((LOOKUP_MIN_SPACING_MS - since).milliseconds)
         }
         // Count the request even if it fails — the server still saw it.
         phoneLookupTimes.addLast(nowMillis())

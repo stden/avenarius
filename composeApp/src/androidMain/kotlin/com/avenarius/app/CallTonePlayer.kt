@@ -19,6 +19,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Plays in-call progress tones (outgoing ringback "гудок", connect chime, busy / end tone)
@@ -271,7 +272,7 @@ internal object CallTonePlayer {
         if (pcm.isEmpty()) return
         val track = getOrCreateTrack()
         if (track == null) {
-            delay((pcm.size * 1_000L) / DEFAULT_TONE_SAMPLE_RATE)
+            delay(((pcm.size * 1_000L) / DEFAULT_TONE_SAMPLE_RATE).milliseconds)
             return
         }
         val sliceSamples = (DEFAULT_TONE_SAMPLE_RATE * WRITE_SLICE_MS) / 1_000
@@ -283,7 +284,7 @@ internal object CallTonePlayer {
                     track.write(pcm, offset, count, AudioTrack.WRITE_BLOCKING)
                 }.getOrDefault(-1)
             if (written <= 0) {
-                delay(((count * 1_000L) / DEFAULT_TONE_SAMPLE_RATE).coerceAtLeast(10L))
+                delay(((count * 1_000L) / DEFAULT_TONE_SAMPLE_RATE).coerceAtLeast(10L).milliseconds)
                 offset += count
             } else {
                 offset += written

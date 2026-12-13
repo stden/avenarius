@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -99,7 +98,8 @@ fun App(viewModel: AppViewModel) {
             }.build()
     }
     val stateState = viewModel.state.collectAsStateWithLifecycle()
-    val openExternally by remember(stateState) { derivedStateOf { stateState.value.openExternally } }
+    val appState = stateState.value
+    val openExternally = appState.openExternally
     // A link the app couldn't resolve itself goes to the browser, so a tap never ends
     // in silence. Guarded so no coroutine/effect node is allocated during normal frames.
     val uriHandler = LocalUriHandler.current
@@ -110,18 +110,13 @@ fun App(viewModel: AppViewModel) {
             viewModel.consumedExternalLink()
         }
     }
-    val theme by remember(stateState) { derivedStateOf { stateState.value.theme } }
-    val accent by remember(stateState) { derivedStateOf { stateState.value.accent } }
-    val uiScale by remember(stateState) { derivedStateOf { stateState.value.uiScale } }
-    val fontScale by remember(stateState) { derivedStateOf { stateState.value.fontScale } }
-    val targetScreen by remember(stateState) { derivedStateOf { stateState.value.screen } }
-    val canGoBack by remember(stateState, viewModel) {
-        derivedStateOf {
-            val s = stateState.value
-            viewModel.canGoBack(s.screen, s.tab)
-        }
-    }
-    val openChatId by remember(stateState) { derivedStateOf { stateState.value.currentChat?.id } }
+    val theme = appState.theme
+    val accent = appState.accent
+    val uiScale = appState.uiScale
+    val fontScale = appState.fontScale
+    val targetScreen = appState.screen
+    val canGoBack = viewModel.canGoBack(appState.screen, appState.tab)
+    val openChatId = appState.currentChat?.id
     val dark = theme.isDark()
     AvenariusTheme(dark, accent, uiScale, fontScale) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -197,54 +192,42 @@ private fun ActiveScreenContent(
             }
         }
     Box(Modifier.fillMaxSize()) {
+        val s = screenState.value
         when (screen) {
             Screen.LOADING -> {
-                val reconnecting by remember(screenState) { derivedStateOf { screenState.value.reconnecting } }
-                LoadingScreen(reconnecting = reconnecting)
+                LoadingScreen(reconnecting = s.reconnecting)
             }
             Screen.LOGIN -> {
-                val busy by remember(screenState) { derivedStateOf { screenState.value.busy } }
-                val error by remember(screenState) { derivedStateOf { screenState.value.error } }
                 LoginScreen(
-                    busy = busy,
-                    error = error,
+                    busy = s.busy,
+                    error = s.error,
                     onSubmit = viewModel::requestCode,
                 )
             }
             Screen.CODE -> {
-                val busy by remember(screenState) { derivedStateOf { screenState.value.busy } }
-                val error by remember(screenState) { derivedStateOf { screenState.value.error } }
-                val codeLength by remember(screenState) { derivedStateOf { screenState.value.codeLength } }
                 CodeScreen(
-                    busy = busy,
-                    error = error,
-                    codeLength = codeLength,
+                    busy = s.busy,
+                    error = s.error,
+                    codeLength = s.codeLength,
                     onSubmit = viewModel::submitCode,
                 )
             }
             Screen.PASSWORD -> {
-                val busy by remember(screenState) { derivedStateOf { screenState.value.busy } }
-                val error by remember(screenState) { derivedStateOf { screenState.value.error } }
-                val hint by remember(screenState) { derivedStateOf { screenState.value.passwordHint } }
-                val email by remember(screenState) { derivedStateOf { screenState.value.passwordEmail } }
                 PasswordScreen(
-                    busy = busy,
-                    error = error,
-                    hint = hint,
-                    email = email,
+                    busy = s.busy,
+                    error = s.error,
+                    hint = s.passwordHint,
+                    email = s.passwordEmail,
                     onSubmit = viewModel::submitPassword,
                     onForgotPassword = viewModel::startPasswordRestore,
                 )
             }
             Screen.PASSWORD_RESTORE -> {
-                val restore by remember(screenState) { derivedStateOf { screenState.value.restore } }
-                val busy by remember(screenState) { derivedStateOf { screenState.value.busy } }
-                val error by remember(screenState) { derivedStateOf { screenState.value.error } }
-                restore?.let { activeRestore ->
+                s.restore?.let { activeRestore ->
                     RestorePasswordScreen(
                         restore = activeRestore,
-                        busy = busy,
-                        error = error,
+                        busy = s.busy,
+                        error = s.error,
                         onSubmitCode = viewModel::restoreSubmitCode,
                         onResendCode = viewModel::restoreResendCode,
                         onSubmitPassword = viewModel::restoreSubmitPassword,
@@ -253,23 +236,18 @@ private fun ActiveScreenContent(
                 }
             }
             Screen.LOGIN_RESTRICTED -> {
-                val detail by remember(screenState) { derivedStateOf { screenState.value.loginRestrictedDetail } }
-                val recoveryUrl by remember(screenState) { derivedStateOf { screenState.value.recoveryUrl } }
-                val suspended by remember(screenState) { derivedStateOf { screenState.value.loginSuspended } }
                 RestrictedLoginScreen(
-                    detail = detail,
-                    recoveryUrl = recoveryUrl,
-                    suspended = suspended,
+                    detail = s.loginRestrictedDetail,
+                    recoveryUrl = s.recoveryUrl,
+                    suspended = s.loginSuspended,
                     onRetry = viewModel::restartLogin,
                 )
             }
             Screen.TWOFA -> {
-                val twoFa by remember(screenState) { derivedStateOf { screenState.value.twoFa } }
-                val busy by remember(screenState) { derivedStateOf { screenState.value.busy } }
-                twoFa?.let { flow ->
+                s.twoFa?.let { flow ->
                     TwoFaScreen(
                         flow = flow,
-                        busy = busy,
+                        busy = s.busy,
                         error = flow.notice,
                         onBack = viewModel::closeTwoFa,
                         onStartSetup = viewModel::twoFaStartSetup,
@@ -285,47 +263,38 @@ private fun ActiveScreenContent(
                 }
             }
             Screen.REGISTER -> {
-                val busy by remember(screenState) { derivedStateOf { screenState.value.busy } }
-                val error by remember(screenState) { derivedStateOf { screenState.value.error } }
                 RegisterScreen(
-                    busy = busy,
-                    error = error,
+                    busy = s.busy,
+                    error = s.error,
                     onSubmit = viewModel::submitRegister,
                 )
             }
             // Kept across visits (settings scroll, list position) while a chat or a page is open on top.
             Screen.CHATS -> mainState.SaveableStateProvider("main") { MainScreen(screenState, viewModel) }
-            Screen.USER -> UserScreen(screenState.value, viewModel)
+            Screen.USER -> UserScreen(s, viewModel)
             Screen.EDIT_PROFILE -> {
-                val account by remember(screenState) { derivedStateOf { screenState.value.account } }
-                val viewingUser by remember(screenState) { derivedStateOf { screenState.value.viewingUser } }
-                val busy by remember(screenState) { derivedStateOf { screenState.value.busy } }
+                val account = s.account
+                val viewingUser = s.viewingUser
                 EditProfileScreen(
                     initialFirstName = account?.firstName ?: "",
                     initialLastName = account?.lastName ?: "",
                     initialDescription = viewingUser?.description ?: "",
                     // Our profile (and so the bio) is in: until then saving could wipe the bio.
-                    profileLoaded = viewingUser?.id != null && viewingUser?.id == account?.userId,
+                    profileLoaded = viewingUser != null && viewingUser.id == account?.userId,
                     currentAvatarUrl = account?.avatarUrl,
-                    busy = busy,
+                    busy = s.busy,
                     onBack = viewModel::onBack,
                     onSave = viewModel::saveProfile,
                 )
             }
             Screen.CHAT -> ChatScreenHost(screenState = screenState, viewModel = viewModel, mainState = mainState)
-            Screen.GROUP -> GroupScreen(screenState.value, viewModel)
+            Screen.GROUP -> GroupScreen(s, viewModel)
             Screen.SHARE_PICK -> {
-                val chats by remember(screenState) { derivedStateOf { screenState.value.chats } }
-                val contacts by remember(screenState) { derivedStateOf { screenState.value.contactsList } }
-                val myId by remember(screenState) { derivedStateOf { screenState.value.account?.userId ?: -1L } }
-                val count by remember(screenState) {
-                    derivedStateOf { screenState.value.sharePending.size + screenState.value.forwarding.size }
-                }
                 SharePickScreen(
-                    chats = chats,
-                    contacts = contacts,
-                    myId = myId,
-                    count = count,
+                    chats = s.chats,
+                    contacts = s.contactsList,
+                    myId = s.account?.userId ?: -1L,
+                    count = s.sharePending.size + s.forwarding.size,
                     onPick = viewModel::pickShareTarget,
                     onCancel = viewModel::cancelShare,
                 )
@@ -347,23 +316,20 @@ private fun ChatScreenHost(
     viewModel: AppViewModel,
     mainState: SaveableStateHolder,
 ) {
-    val chatId by rememberChatState(screenState) { it.currentChat?.id }
+    val s = screenState.value
+    val chatId = s.currentChat?.id
     mainState.SaveableStateProvider("chat-$chatId") {
-        val currentChat by rememberChatState(screenState) { it.currentChat }
-        val myId by rememberChatState(screenState) { it.account?.userId ?: -1L }
-        val rawMessages by rememberChatState(screenState) { it.messages }
-        val pendingForChat by remember(screenState, chatId) {
-            derivedStateOf { chatId?.let { screenState.value.pendingSends[it] }.orEmpty() }
-        }
+        val currentChat = s.currentChat
+        val myId = s.account?.userId ?: -1L
+        val rawMessages = s.messages
+        val pendingForChat = chatId?.let { s.pendingSends[it] }.orEmpty()
         val messages =
             remember(rawMessages, pendingForChat) {
                 if (pendingForChat.isEmpty()) rawMessages else mergeMessagesByTime(rawMessages, pendingForChat)
             }
-        val rawContacts by rememberChatState(screenState) { it.contacts }
-        val contactsList by rememberChatState(screenState) { it.contactsList }
-        val groupMembers by rememberChatState(screenState) { it.groupMembers }
-        val groupMemberList by rememberChatState(screenState) { it.groupMemberList }
-        val viewingUser by rememberChatState(screenState) { it.viewingUser }
+        val rawContacts = s.contacts
+        val contactsList = s.contactsList
+        val groupMembers = s.groupMembers
         val contacts =
             remember(rawContacts, groupMembers) {
                 if (groupMembers.isEmpty()) {
@@ -382,28 +348,13 @@ private fun ChatScreenHost(
                 }
             }
         val partnerId = currentChat?.dialogPeerId(myId, excludeSavedMessages = true)
-        val chatOnlineUsers by remember(screenState, partnerId) {
-            derivedStateOf {
-                if (partnerId != null && partnerId in screenState.value.onlineUsers) setOf(partnerId) else emptySet()
-            }
-        }
-        val chatPresence by remember(screenState, partnerId) {
-            derivedStateOf {
-                val p = partnerId?.let { screenState.value.presence[it] }
-                if (partnerId != null && p != null) mapOf(partnerId to p) else emptyMap()
-            }
-        }
-        val chatTyping by remember(screenState, chatId) {
-            derivedStateOf { chatId?.let { screenState.value.typing[it] } }
-        }
+        val chatOnlineUsers = if (partnerId != null && partnerId in s.onlineUsers) setOf(partnerId) else emptySet()
+        val chatPresence = partnerId?.let { s.presence[it] }?.let { mapOf(partnerId to it) } ?: emptyMap()
+        val chatTyping = chatId?.let { s.typing[it] }
         val isDialogChat = currentChat?.isDialog ?: true
         val typingText = remember(chatTyping, isDialogChat, contacts) { formatTypingText(chatTyping, isDialogChat, contacts) }
-        val connecting by remember(screenState) {
-            derivedStateOf {
-                val s = screenState.value
-                if (s.reconnecting) (if (s.syncedOnce) "Переподключение…" else "Подключение…") else null
-            }
-        }
+        val connecting = if (s.reconnecting) (if (s.syncedOnce) "Переподключение…" else "Подключение…") else null
+
         // High-frequency transient states are collected from dedicated flows and passed as State<T>
         // holders without reading `.value` here, bypassing AppState, ChatScreenHost, and ChatScreen.
         val playingVoiceState = viewModel.playingVoice.collectAsStateWithLifecycle()
@@ -413,37 +364,37 @@ private fun ChatScreenHost(
         val pressingButtonsState = rememberChatState(screenState) { it.pressingButtons }
         val contactIds = remember(contactsList) { contactsList.mapTo(HashSet()) { it.id } }
 
-        val unreadAtOpen by rememberChatState(screenState) { it.openUnreadCount }
-        val busy by rememberChatState(screenState) { it.busy }
-        val error by rememberChatState(screenState) { it.error }
-        val loadingOlder by rememberChatState(screenState) { it.loadingOlder }
-        val replyingTo by rememberChatState(screenState) { it.replyingTo }
-        val sendingAttachment by rememberChatState(screenState) { it.sendingAttachment }
-        val stagedMedia by rememberChatState(screenState) { it.stagedMedia }
-        val initialDraft by rememberChatState(screenState) { it.draft }
-        val readMarks by rememberChatState(screenState) { it.readMarks }
-        val readingMessageId by rememberChatState(screenState) { it.readingMessageId }
-        val readMarksLoading by rememberChatState(screenState) { it.readMarksLoading }
-        val quickReaction by rememberChatState(screenState) { it.quickReaction }
-        val sendOnEnter by rememberChatState(screenState) { it.sendOnEnter }
-        val reactionsMenu by rememberChatState(screenState) { it.reactionsMenu }
-        val startSearch by rememberChatState(screenState) { it.searchOnOpen }
-        val serverHits by rememberChatState(screenState) { it.chatSearchHits }
-        val jumpTo by rememberChatState(screenState) { it.jumpTo }
-        val reactionsMessageId by rememberChatState(screenState) { it.reactionsMessageId }
-        val reactedBy by rememberChatState(screenState) { it.reactedBy }
-        val stickerShelf by rememberChatState(screenState) { it.stickerShelf }
-        val stickers by rememberChatState(screenState) { it.stickers }
-        val pollsInDialogs by rememberChatState(screenState) { it.pollsInDialogs }
-        val wallpaper by rememberChatState(screenState) { it.wallpaper }
-        val searchLeavesChat by rememberChatState(screenState) { it.searchOpenedChat }
-        val recentEmojis by rememberChatState(screenState) { it.recentEmojis }
-        val spreadsheetUrl by rememberChatState(screenState) { it.spreadsheetUrl }
-        val spreadsheet by rememberChatState(screenState) { it.spreadsheet }
-        val spreadsheetLoading by rememberChatState(screenState) { it.spreadsheetLoading }
-        val spreadsheetError by rememberChatState(screenState) { it.spreadsheetError }
-        val spreadsheetNeedsAuth by rememberChatState(screenState) { it.spreadsheetNeedsAuth }
-        val spreadsheetContactImport by rememberChatState(screenState) { it.spreadsheetContactImport }
+        val unreadAtOpen = s.openUnreadCount
+        val busy = s.busy
+        val error = s.error
+        val loadingOlder = s.loadingOlder
+        val replyingTo = s.replyingTo
+        val sendingAttachment = s.sendingAttachment
+        val stagedMedia = s.stagedMedia
+        val initialDraft = s.draft
+        val readMarks = s.readMarks
+        val readingMessageId = s.readingMessageId
+        val readMarksLoading = s.readMarksLoading
+        val quickReaction = s.quickReaction
+        val sendOnEnter = s.sendOnEnter
+        val reactionsMenu = s.reactionsMenu
+        val startSearch = s.searchOnOpen
+        val serverHits = s.chatSearchHits
+        val jumpTo = s.jumpTo
+        val reactionsMessageId = s.reactionsMessageId
+        val reactedBy = s.reactedBy
+        val stickerShelf = s.stickerShelf
+        val stickers = s.stickers
+        val pollsInDialogs = s.pollsInDialogs
+        val wallpaper = s.wallpaper
+        val searchLeavesChat = s.searchOpenedChat
+        val recentEmojis = s.recentEmojis
+        val spreadsheetUrl = s.spreadsheetUrl
+        val spreadsheet = s.spreadsheet
+        val spreadsheetLoading = s.spreadsheetLoading
+        val spreadsheetError = s.spreadsheetError
+        val spreadsheetNeedsAuth = s.spreadsheetNeedsAuth
+        val spreadsheetContactImport = s.spreadsheetContactImport
         val existingContactPhones =
             remember(contactsList) {
                 contactsList
@@ -451,10 +402,7 @@ private fun ChatScreenHost(
                         if (!c.notContact) c.phone?.let(::normalizeContactPhone)?.takeIf { it.isNotEmpty() } else null
                     }
             }
-        val userDistricts =
-            remember(spreadsheet, myId, contactsList, groupMembers, groupMemberList, viewingUser) {
-                resolveKnownUserDistricts(spreadsheet, myId, contactsList, groupMembers, groupMemberList, viewingUser)
-            }
+        val userDistricts = s.userDistricts
 
         val onOpenGroup: () -> Unit =
             remember(currentChat, viewModel) {
@@ -588,10 +536,11 @@ private fun BoxScope.AppOverlays(
     stateState: State<AppState>,
     viewModel: AppViewModel,
 ) {
+    val s = stateState.value
     // Notices (server refusals, "copied") on every screen but the main one, which has its own host.
     val snackbar = remember { SnackbarHostState() }
-    val notice by remember(stateState) { derivedStateOf { stateState.value.notice } }
-    val ownHost by remember(stateState) { derivedStateOf { stateState.value.screen == Screen.CHATS } }
+    val notice = s.notice
+    val ownHost = s.screen == Screen.CHATS
     LaunchedEffect(notice, ownHost) {
         if (!ownHost) {
             notice?.let {
@@ -609,7 +558,7 @@ private fun BoxScope.AppOverlays(
             .padding(bottom = 72.dp),
     )
     // Full-screen image/video viewer, layered above everything.
-    val mediaViewer by remember(stateState) { derivedStateOf { stateState.value.mediaViewer } }
+    val mediaViewer = s.mediaViewer
     mediaViewer?.let {
         MediaViewerOverlay(
             viewer = it,
@@ -622,7 +571,7 @@ private fun BoxScope.AppOverlays(
         )
     }
     // Call UI, layered above everything: incoming-call prompt or the in-call screen.
-    val activeCall by remember(stateState) { derivedStateOf { stateState.value.call } }
+    val activeCall = s.call
     activeCall?.let { call ->
         if (call.status == CallStatus.RINGING && call.direction == CallDirection.INCOMING) {
             IncomingCallOverlay(

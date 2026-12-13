@@ -39,4 +39,24 @@ class Lz4Test {
     fun emptyBlock() {
         assertEquals("", Lz4.decompressBlock(ByteArray(0)).decodeToString())
     }
+
+    @Test
+    fun extendedMatchLengthAndBufferResize() {
+        // Literals: 1 literal 'Z'. Match nibble = 15.
+        // Extra match length bytes: 255, 5 -> total match len = 4 + 15 + 255 + 5 = 279.
+        // Offset = 1 (back reference to 'Z'). Total string length = 1 + 279 = 280 'Z's.
+        val input = intArrayOf(0x1F, 'Z'.code, 0x01, 0x00, 0xFF, 0x05)
+        val result = Lz4.decompressBlock(input.map { it.toByte() }.toByteArray()).decodeToString()
+        assertEquals(280, result.length)
+        assertEquals("Z".repeat(280), result)
+    }
+
+    @Test
+    fun multiByteExtendedLiteralLength() {
+        // litLen nibble = 15, extra bytes = 255, 10 -> total literal len = 15 + 255 + 10 = 280.
+        val input = intArrayOf(0xF0, 0xFF, 0x0A) + IntArray(280) { 'Y'.code }
+        val result = Lz4.decompressBlock(input.map { it.toByte() }.toByteArray()).decodeToString()
+        assertEquals(280, result.length)
+        assertEquals("Y".repeat(280), result)
+    }
 }

@@ -19,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "SpreadsheetGoogleAuth"
 internal const val GOOGLE_ACCOUNT_TYPE = "com.google"
@@ -173,7 +174,7 @@ internal object SpreadsheetGoogleAccountAuth {
                         }
                     }
                 webView.loadUrl(webLoginUrl)
-                withTimeoutOrNull(12_000L) { done.await() } ?: hasGoogleSessionCookies()
+                withTimeoutOrNull(12_000L.milliseconds) { done.await() } ?: hasGoogleSessionCookies()
             } finally {
                 runCatching { CookieManager.getInstance().flush() }
                 runCatching { webView.destroy() }

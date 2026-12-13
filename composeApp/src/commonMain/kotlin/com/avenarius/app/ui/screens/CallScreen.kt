@@ -45,6 +45,7 @@ import com.avenarius.app.ui.theme.Radius
 import com.avenarius.app.ui.theme.Spacing
 import com.avenarius.app.util.formatElapsedDuration
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The full-screen in-call UI: remote video (or an avatar with ringing halo for audio calls),
@@ -67,7 +68,7 @@ internal fun CallScreen(
     // Once the call ends, show the reason briefly then dismiss the screen automatically.
     if (call.status == CallStatus.ENDED) {
         LaunchedEffect(call.conversationId, call.status) {
-            delay(1500)
+            delay(1500.milliseconds)
             onDismiss()
         }
     }
@@ -318,7 +319,7 @@ private fun statusText(
             LaunchedEffect(call.connectedAtMs) {
                 while (true) {
                     now = nowMs()
-                    delay(1000)
+                    delay(1000.milliseconds)
                 }
             }
             val secs = ((now - (call.connectedAtMs ?: now)) / 1000).coerceAtLeast(0)

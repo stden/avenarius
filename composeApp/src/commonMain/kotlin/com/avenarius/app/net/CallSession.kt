@@ -105,7 +105,7 @@ class CallSession(
                     )
                 next.ringTimeout =
                     next.calls.launch {
-                        delay(outgoingRingTimeoutMs)
+                        delay(outgoingRingTimeoutMs.milliseconds)
                         finish(next, "Нет ответа", notifyReason = "MISSED", expectedStatus = CallStatus.DIALING)
                     }
                 next
@@ -135,7 +135,7 @@ class CallSession(
                     )
                 next.ringTimeout =
                     next.calls.launch {
-                        delay(outgoingRingTimeoutMs)
+                        delay(outgoingRingTimeoutMs.milliseconds)
                         finish(
                             next,
                             "Не удалось подключиться к конференции",
@@ -454,7 +454,7 @@ class CallSession(
             if ((!caller && !attempt.group) || offerSent || remoteParticipantId == 0L || offerTimer != null) return
             offerTimer =
                 attempt.calls.launch {
-                    delay(offerGlareDelayMs)
+                    delay(offerGlareDelayMs.milliseconds)
                     enqueue("send caller offer") {
                         if (!offerSent && !remoteOfferObserved.value) {
                             offerSent = true

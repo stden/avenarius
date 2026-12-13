@@ -31,6 +31,7 @@ import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration.Companion.milliseconds
 
 internal actual val supportsGroupCalls: Boolean = true
 
@@ -244,7 +245,7 @@ internal class AndroidCallEngine(
         val connection = checkNotNull(pc)
         val answer = createAnswer()
         if (connection.iceGatheringState() != PeerConnection.IceGatheringState.COMPLETE) {
-            withTimeoutOrNull(5_000) { iceGatheringComplete.first { it } }
+            withTimeoutOrNull(5_000.milliseconds) { iceGatheringComplete.first { it } }
         }
         return connection.localDescription?.description ?: answer
     }

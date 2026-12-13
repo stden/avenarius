@@ -20,7 +20,6 @@ import com.avenarius.app.net.Privacy
 import com.avenarius.app.net.SessionInfo
 import com.avenarius.app.ui.theme.Accent
 import com.avenarius.app.ui.theme.ThemeMode
-import kotlinx.coroutines.flow.map
 
 enum class Screen {
     LOADING,
@@ -320,6 +319,8 @@ data class AppState(
     val readMarks: Map<Long, Long> = emptyMap(),
     /** True while the read marks for a freshly opened sheet are being refreshed. */
     val readMarksLoading: Boolean = false,
+    /** Pre-calculated user districts map (userId -> district) offloaded from main composition. */
+    val userDistricts: Map<Long, String> = emptyMap(),
     /**
      * A URL the app couldn't handle itself and wants opened in a browser. The UI
      * consumes it and calls [consumedExternalLink].
