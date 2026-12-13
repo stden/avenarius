@@ -66,6 +66,7 @@ import com.avenarius.app.data.isAuthenticatedGoogleDocsUrl
 import com.avenarius.app.data.readSpreadsheetContentUri
 import com.avenarius.app.ui.theme.Radius
 import com.avenarius.app.ui.theme.Spacing
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -242,7 +243,7 @@ actual fun SpreadsheetGoogleAuthDialog(
                         if (webViewTargetUrl != null) {
                             TextButton(
                                 onClick = {
-                                    runCatching { CookieManager.getInstance().flush() }
+                                    runCatching { CookieManager.getInstance().flush() }.ignoreResult()
                                     latestOnAuthenticated()
                                 },
                             ) {
@@ -363,7 +364,7 @@ actual fun SpreadsheetGoogleAuthDialog(
                             modifier = Modifier.fillMaxSize(),
                             onRelease = { view ->
                                 webViewInstance = null
-                                runCatching { CookieManager.getInstance().flush() }
+                                runCatching { CookieManager.getInstance().flush() }.ignoreResult()
                                 view.destroy()
                             },
                             factory = { ctx ->
@@ -400,7 +401,7 @@ actual fun SpreadsheetGoogleAuthDialog(
                                                 view: WebView?,
                                                 url: String?,
                                             ) {
-                                                runCatching { cookieManager.flush() }
+                                                runCatching { cookieManager.flush() }.ignoreResult()
                                                 val loaded = url.orEmpty()
                                                 val host = runCatching { loaded.toUri().host.orEmpty() }.getOrDefault("")
                                                 if (host.isNotBlank()) currentHost = host

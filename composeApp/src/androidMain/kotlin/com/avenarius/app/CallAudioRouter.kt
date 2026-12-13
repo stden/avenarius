@@ -4,6 +4,7 @@ import android.media.AudioManager
 import android.os.Build
 import com.avenarius.app.net.CallAudioDevice
 import com.avenarius.app.net.selectCommunicationDeviceType
+import com.avenarius.app.util.ignoreResult
 
 /**
  * Shared communication-mode audio routing and restoration for Android calls
@@ -42,7 +43,7 @@ internal object CallAudioRouter {
                 @Suppress("DEPRECATION")
                 audioManager.isSpeakerphoneOn = useSpeaker
             }
-        }
+        }.ignoreResult()
     }
 
     fun restoreAudioRoute(
@@ -67,6 +68,6 @@ internal object CallAudioRouter {
                 @Suppress("DEPRECATION")
                 audioManager.isSpeakerphoneOn = false
             }
-        }
+        }.ignoreResult()
     }
 }

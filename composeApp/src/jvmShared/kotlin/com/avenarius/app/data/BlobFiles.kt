@@ -1,5 +1,6 @@
 package com.avenarius.app.data
 
+import com.avenarius.app.util.ignoreResult
 import java.io.File
 
 /*
@@ -43,14 +44,14 @@ internal fun writeBlobFile(
             target.delete()
             temp.renameTo(target)
         }
-    }
+    }.ignoreResult()
 }
 
 internal fun deleteBlobFile(
     dir: File,
     name: String,
 ) {
-    runCatching { blobFile(dir, name).delete() }
+    runCatching { blobFile(dir, name).delete() }.ignoreResult()
 }
 
 internal fun deleteBlobFilesWithPrefix(
@@ -63,11 +64,11 @@ internal fun deleteBlobFilesWithPrefix(
             .listFiles()
             ?.filter { it.isFile && it.name.startsWith(safePrefix) }
             ?.forEach { it.delete() }
-    }
+    }.ignoreResult()
 }
 
 internal fun deleteAllBlobFiles(dir: File) {
-    runCatching { dir.deleteRecursively() }
+    runCatching { dir.deleteRecursively() }.ignoreResult()
 }
 
 internal fun blobFileSize(

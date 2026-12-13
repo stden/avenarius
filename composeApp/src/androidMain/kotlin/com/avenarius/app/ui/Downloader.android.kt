@@ -4,12 +4,13 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
+import androidx.core.net.toUri
 import com.avenarius.app.Session
+import com.avenarius.app.util.ignoreResult
 import com.avenarius.app.util.sanitizeFileName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,7 +63,7 @@ actual suspend fun openDownloadedFile(
     fileName: String,
 ): Boolean {
     val context = Session.appContext
-    val uri = runCatching { Uri.parse(reference) }.getOrNull() ?: return false
+    val uri = runCatching { reference.toUri() }.getOrNull() ?: return false
     // Gone (the user cleared their Downloads, say) — the caller re-offers the download.
     // Checked off the main thread; the activity launch below is back on it.
     val exists =
@@ -81,7 +82,7 @@ actual suspend fun openDownloadedFile(
     return try {
         context.startActivity(intent)
         true
-    } catch (e: ActivityNotFoundException) {
+    } catch (_: ActivityNotFoundException) {
         showMainThreadToast(context, "Нет приложения для этого файла")
         false
     }
@@ -125,7 +126,7 @@ private fun saveToDownloads(
                 ?: error("openOutputStream failed")
         } catch (e: Throwable) {
             // Don't leave a half-written pending entry behind.
-            runCatching { resolver.delete(uri, null, null) }
+            runCatching { resolver.delete(uri, null, null) }.ignoreResult()
             throw e
         }
         values.clear()

@@ -3,6 +3,7 @@ package com.avenarius.app.ui
 import com.avenarius.app.Session
 import com.avenarius.app.data.blobFilesSize
 import com.avenarius.app.data.deleteAllBlobFiles
+import com.avenarius.app.util.ignoreResult
 import java.io.File
 
 actual fun imageCacheDirectory(): String? = runCatching { File(Session.appContext.cacheDir, "image_cache").absolutePath }.getOrNull()
@@ -10,5 +11,5 @@ actual fun imageCacheDirectory(): String? = runCatching { File(Session.appContex
 actual fun imageCacheSizeOnDisk(): Long = runCatching { blobFilesSize(File(Session.appContext.cacheDir, "image_cache")) }.getOrDefault(0L)
 
 actual fun clearImageCacheOnDisk() {
-    runCatching { deleteAllBlobFiles(File(Session.appContext.cacheDir, "image_cache")) }
+    runCatching { deleteAllBlobFiles(File(Session.appContext.cacheDir, "image_cache")) }.ignoreResult()
 }

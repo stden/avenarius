@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.avenarius.app.model.MediaContent
 import com.avenarius.app.model.RecordedVoice
+import com.avenarius.app.util.ignoreResult
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.jvm.javaio.toByteReadChannel
 import java.io.File
@@ -89,7 +90,7 @@ private class AndroidVoiceRecording(
                 mr.start()
             }.isSuccess
         if (!started) {
-            runCatching { mr.release() }
+            runCatching { mr.release() }.ignoreResult()
             file.delete()
             return
         }
@@ -106,7 +107,7 @@ private class AndroidVoiceRecording(
         // stop() throws if it never got any audio (a tap-length take), so a failed
         // stop means "no recording", not a crash.
         val stopped = runCatching { mr.stop() }.isSuccess
-        runCatching { mr.release() }
+        runCatching { mr.release() }.ignoreResult()
         val seconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
         if (!keep || !stopped || file == null || !file.isFile || file.length() == 0L) {
             file?.delete()

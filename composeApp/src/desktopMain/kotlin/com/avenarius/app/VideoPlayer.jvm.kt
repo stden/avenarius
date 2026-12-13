@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.avenarius.app.util.ignoreResult
 import java.awt.Desktop
 import java.net.URI
 
@@ -18,7 +19,7 @@ actual fun VideoPlayer(
 ) {
     // Desktop has no bundled player here — hand the video to the system browser/player.
     LaunchedEffect(url) {
-        runCatching { Desktop.getDesktop().browse(URI(url)) }
+        runCatching { Desktop.getDesktop().browse(URI(url)) }.ignoreResult()
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         Text("Видео открыто во внешнем плеере", style = MaterialTheme.typography.bodyMedium)

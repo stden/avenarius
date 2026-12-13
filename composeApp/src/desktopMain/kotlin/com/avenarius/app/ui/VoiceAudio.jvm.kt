@@ -1,5 +1,6 @@
 package com.avenarius.app.ui
 
+import com.avenarius.app.util.ignoreResult
 import java.awt.Desktop
 import java.net.URI
 
@@ -16,7 +17,7 @@ actual object VoiceAudio : VoicePlayback {
         onProgress: (Float) -> Unit,
         onFinished: () -> Unit,
     ) {
-        runCatching { Desktop.getDesktop().browse(URI(url)) }
+        runCatching { Desktop.getDesktop().browse(URI(url)) }.ignoreResult()
         onFinished()
     }
 

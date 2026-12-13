@@ -1,6 +1,7 @@
 package com.avenarius.app
 
 import android.content.Context
+import androidx.core.content.edit
 import com.avenarius.app.data.FileBackedAppStorage
 import java.io.File
 
@@ -20,10 +21,8 @@ class AndroidStorage(
         key: String,
         value: String?,
     ) {
-        prefs
-            .edit()
-            .apply {
-                if (value == null) remove(key) else putString(key, value)
-            }.apply()
+        prefs.edit {
+            if (value == null) remove(key) else putString(key, value)
+        }
     }
 }

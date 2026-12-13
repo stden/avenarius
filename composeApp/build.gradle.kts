@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.ApplicationExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.time.Duration
@@ -54,11 +55,11 @@ kotlin {
         // commonMain = the code shared by Android AND desktop:
         // the Max protocol client, data models, repository, ViewModel and Compose UI.
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-            implementation(compose.components.resources)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
 
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
@@ -77,12 +78,11 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
-            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-            implementation(compose.uiTest)
+            implementation(libs.compose.ui.test)
         }
 
         androidMain.dependencies {
-            implementation(compose.preview)
+            implementation(libs.compose.ui.tooling.preview)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.profileinstaller)
             implementation(libs.ktor.client.okhttp) // Ktor engine for Android
@@ -102,14 +102,13 @@ kotlin {
         }
 
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.cio) // Ktor engine for desktop JVM
         }
     }
 }
 
-android {
+configure<ApplicationExtension> {
     namespace = "com.avenarius.app"
     compileSdk {
         version =
@@ -189,6 +188,10 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+
+    lint {
+        disable += setOf("IconLauncherShape", "OldTargetApi")
+    }
 }
 
 dependencies {
@@ -225,6 +228,8 @@ val desktopTest =
     }
 
 tasks.register<JacocoReport>("jacocoDesktopTestReport") {
+    group = "verification"
+    description = "Generates JaCoCo code coverage report for desktop unit tests."
     dependsOn(desktopTest)
     executionData(
         desktopTest.map {
@@ -248,9 +253,9 @@ tasks.register<JacocoReport>("jacocoDesktopTestReport") {
             exclude(
                 "com/avenarius/app/resources/**",
                 "**/ComposableSingletons*",
-                "**/*\$\$serializer*",
-                "**/*\$Companion*",
-                "**/*\$DefaultImpls*",
+                $$$"**/*$$serializer*",
+                $$"**/*$Companion*",
+                $$"**/*$DefaultImpls*",
                 "com/avenarius/app/MainKt*",
                 "com/avenarius/app/debug/**",
                 "**/TlsSocket*",

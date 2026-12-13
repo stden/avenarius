@@ -28,6 +28,7 @@ import com.avenarius.app.model.CallState
 import com.avenarius.app.model.CallStatus
 import com.avenarius.app.model.Message
 import com.avenarius.app.model.previewLabel
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -162,7 +163,7 @@ class ConnectionService : Service() {
                 ringLoop =
                     scope.launch {
                         while (isActive) {
-                            if (tone.isPlaying.not()) runCatching { tone.play() }
+                            if (tone.isPlaying.not()) runCatching { tone.play() }.ignoreResult()
                             delay(500.milliseconds)
                         }
                     }
@@ -185,16 +186,16 @@ class ConnectionService : Service() {
                     @Suppress("DEPRECATION")
                     v.vibrate(pattern, 0)
                 }
-            }
+            }.ignoreResult()
         }
     }
 
     private fun stopRinging() {
         ringLoop?.cancel()
         ringLoop = null
-        runCatching { ringtone?.stop() }
+        runCatching { ringtone?.stop() }.ignoreResult()
         ringtone = null
-        runCatching { vibrator?.cancel() }
+        runCatching { vibrator?.cancel() }.ignoreResult()
         vibrator = null
     }
 
@@ -260,7 +261,7 @@ class ConnectionService : Service() {
         callJob?.cancel()
         callJob = null
         stopRinging()
-        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }.ignoreResult()
         stopSelf()
     }
 

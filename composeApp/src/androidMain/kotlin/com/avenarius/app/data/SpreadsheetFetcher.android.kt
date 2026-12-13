@@ -10,7 +10,9 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.net.toUri
 import com.avenarius.app.Session
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -87,7 +89,7 @@ internal object SpreadsheetGoogleAccountAuth {
         bearerToken = null
         runCatching {
             AccountManager.get(context).invalidateAuthToken(GOOGLE_ACCOUNT_TYPE, token)
-        }
+        }.ignoreResult()
     }
 
     fun requestAuth(
@@ -166,7 +168,7 @@ internal object SpreadsheetGoogleAccountAuth {
                             view: WebView?,
                             url: String?,
                         ) {
-                            runCatching { cookieManager.flush() }
+                            runCatching { cookieManager.flush() }.ignoreResult()
                             val onDocs = isAuthenticatedGoogleDocsUrl(url.orEmpty())
                             if (hasGoogleSessionCookies() && onDocs && !done.isCompleted) {
                                 done.complete(true)
@@ -176,8 +178,8 @@ internal object SpreadsheetGoogleAccountAuth {
                 webView.loadUrl(webLoginUrl)
                 withTimeoutOrNull(12_000L.milliseconds) { done.await() } ?: hasGoogleSessionCookies()
             } finally {
-                runCatching { CookieManager.getInstance().flush() }
-                runCatching { webView.destroy() }
+                runCatching { CookieManager.getInstance().flush() }.ignoreResult()
+                runCatching { webView.destroy() }.ignoreResult()
             }
         }
 
@@ -232,7 +234,7 @@ private val spreadsheetHttpClient: OkHttpClient by lazy {
             val response = chain.proceed(updatedReq)
             if (cookieMgr != null) {
                 for (setCookie in response.headers("Set-Cookie")) {
-                    runCatching { cookieMgr.setCookie(urlStr, setCookie) }
+                    runCatching { cookieMgr.setCookie(urlStr, setCookie) }.ignoreResult()
                 }
             }
             response
@@ -319,13 +321,13 @@ private fun executeSpreadsheetHttpDownload(url: String): ByteArray {
             .build()
     spreadsheetHttpClient.newCall(request).execute().use { response ->
         val body = response.body
-        return body?.byteStream().use { stream ->
+        return body.byteStream().use { stream ->
             readValidatedSpreadsheetHttpResponse(
                 requestUrl = url,
                 statusCode = response.code,
                 finalHost = response.request.url.host,
                 contentType = response.header("Content-Type"),
-                contentLength = body?.contentLength() ?: -1L,
+                contentLength = body.contentLength(),
                 bodyStream = stream,
             )
         }
@@ -349,11 +351,11 @@ actual val PlatformSpreadsheetFetcher: SpreadsheetFetcher =
                     val ctx =
                         Session.appContextOrNull
                             ?: throw IllegalStateException("Контекст Android недоступен")
-                    readSpreadsheetContentUri(ctx, Uri.parse(url))
+                    readSpreadsheetContentUri(ctx, url.toUri())
                         ?: throw IllegalStateException("Не удалось прочитать выбранный файл")
                 }
                 url.startsWith("file:", ignoreCase = true) -> {
-                    val path = Uri.parse(url).path ?: throw IllegalArgumentException("Некорректный путь к файлу")
+                    val path = url.toUri().path ?: throw IllegalArgumentException("Некорректный путь к файлу")
                     File(path).inputStream().use { readBoundedSpreadsheetBytes(it) }
                 }
                 else -> {

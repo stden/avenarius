@@ -42,7 +42,6 @@
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
-            android:label="${appLabel}"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Avenarius"
             android:windowSoftInputMode="adjustResize">
@@ -61,14 +60,14 @@
               client and can't publish assetlinks.json on max.ru, so Android offers
               a choice rather than us claiming the domain outright.
             -->
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="max.ru" />
-                <data android:scheme="https" android:host="*.max.ru" />
-                <data android:scheme="http" android:host="max.ru" />
-                <data android:scheme="http" android:host="*.max.ru" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="max.ru" />
+                <data android:host="*.max.ru" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -77,11 +76,10 @@
             </intent-filter>
         </activity>
 
-        <!-- QR scanner (CameraX + ML Kit), pinned to portrait. -->
+        <!-- QR scanner (CameraX + ML Kit). -->
         <activity
             android:name=".QrScanActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
+            android:exported="false" />
 
         <service
             android:name=".ConnectionService"

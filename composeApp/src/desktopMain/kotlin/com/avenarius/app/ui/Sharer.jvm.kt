@@ -1,5 +1,7 @@
 package com.avenarius.app.ui
 
+import com.avenarius.app.util.ignoreResult
+
 // Desktop share-to-other-apps isn't implemented yet (Android-only feature for now).
 actual fun shareMediaToOtherApps(
     url: String,
@@ -14,5 +16,5 @@ actual fun shareText(text: String) {
             .getDefaultToolkit()
             .systemClipboard
             .setContents(java.awt.datatransfer.StringSelection(text), null)
-    }
+    }.ignoreResult()
 }

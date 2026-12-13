@@ -2,11 +2,13 @@ package com.avenarius.app
 
 import android.app.Application
 import android.content.Context
+import androidx.core.content.edit
 import com.avenarius.app.data.Prefs
 import com.avenarius.app.data.RatePrompt
 import com.avenarius.app.net.CallSession
 import com.avenarius.app.net.MaxClient
 import com.avenarius.app.ui.clearMediaTempFiles
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,11 +89,10 @@ class AvenariusApp : Application() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
-                getSharedPreferences("avenarius", MODE_PRIVATE)
-                    .edit()
-                    .putString(RatePrompt.KEY_LAST_PROBLEM, System.currentTimeMillis().toString())
-                    .commit()
-            }
+                getSharedPreferences("avenarius", MODE_PRIVATE).edit(commit = true) {
+                    putString(RatePrompt.KEY_LAST_PROBLEM, System.currentTimeMillis().toString())
+                }
+            }.ignoreResult()
             previous?.uncaughtException(thread, error)
         }
     }

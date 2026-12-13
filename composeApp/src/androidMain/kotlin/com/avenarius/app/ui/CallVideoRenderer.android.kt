@@ -13,6 +13,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.avenarius.app.net.AndroidCallEngine
 import com.avenarius.app.net.CallEngine
 import com.avenarius.app.net.CallEngineEvent
+import com.avenarius.app.util.ignoreResult
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
@@ -56,8 +57,8 @@ actual fun CallVideoRenderer(
     DisposableEffect(view, track) {
         val v = view
         val t = track
-        if (v != null && t != null) runCatching { t.addSink(v) }
-        onDispose { if (v != null && t != null) runCatching { t.removeSink(v) } }
+        if (v != null && t != null) runCatching { t.addSink(v) }.ignoreResult()
+        onDispose { if (v != null && t != null) runCatching { t.removeSink(v) }.ignoreResult() }
     }
 
     AndroidView(
@@ -75,6 +76,6 @@ actual fun CallVideoRenderer(
             }
         },
         update = { it.setMirror(mirror) },
-        onRelease = { runCatching { it.release() } },
+        onRelease = { runCatching { it.release() }.ignoreResult() },
     )
 }

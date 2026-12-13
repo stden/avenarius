@@ -1,5 +1,6 @@
 package com.avenarius.app.data
 
+import com.avenarius.app.util.ignoreResult
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
 import java.io.ByteArrayInputStream
@@ -455,10 +456,10 @@ private fun parseXmlSax(
     val factory =
         SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
-            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
-            runCatching { isXIncludeAware = false }
+            runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }.ignoreResult()
+            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }.ignoreResult()
+            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }.ignoreResult()
+            runCatching { isXIncludeAware = false }.ignoreResult()
         }
     factory.newSAXParser().parse(ByteArrayInputStream(bytes), handler)
 }

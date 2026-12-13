@@ -1,5 +1,6 @@
 package com.avenarius.app.net
 
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.DataInputStream
@@ -39,7 +40,7 @@ actual class TlsSocket internal constructor(
                 // loop (which also counts pushes), not by a blind idle timer.
                 s.soTimeout = 0
             } catch (t: Throwable) {
-                runCatching { s.close() }
+                runCatching { s.close() }.ignoreResult()
                 throw t
             }
             socket = s
@@ -60,7 +61,7 @@ actual class TlsSocket internal constructor(
         }
 
     actual override fun close() {
-        runCatching { socket?.close() }
+        runCatching { socket?.close() }.ignoreResult()
     }
 
     internal companion object {

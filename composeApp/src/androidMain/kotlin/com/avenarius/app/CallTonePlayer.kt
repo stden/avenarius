@@ -11,6 +11,7 @@ import com.avenarius.app.model.CallStatus
 import com.avenarius.app.net.CallSession
 import com.avenarius.app.net.CallToneSynth
 import com.avenarius.app.net.DEFAULT_TONE_SAMPLE_RATE
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -226,7 +227,7 @@ internal object CallTonePlayer {
         synchronized(trackLock) {
             activeTrack?.takeIf { it.state == AudioTrack.STATE_INITIALIZED }?.let { track ->
                 if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
-                    runCatching { track.play() }
+                    runCatching { track.play() }.ignoreResult()
                 }
                 return@synchronized track
             }
@@ -300,7 +301,7 @@ internal object CallTonePlayer {
                     track.pause()
                     track.flush()
                 }
-            }
+            }.ignoreResult()
         }
     }
 
@@ -308,10 +309,10 @@ internal object CallTonePlayer {
         synchronized(trackLock) {
             val track = activeTrack
             activeTrack = null
-            runCatching { track?.pause() }
-            runCatching { track?.flush() }
-            runCatching { track?.stop() }
-            runCatching { track?.release() }
+            runCatching { track?.pause() }.ignoreResult()
+            runCatching { track?.flush() }.ignoreResult()
+            runCatching { track?.stop() }.ignoreResult()
+            runCatching { track?.release() }.ignoreResult()
         }
     }
 
@@ -326,7 +327,7 @@ internal object CallTonePlayer {
                 ownedCommMode = true
             }
             CallAudioRouter.applyCommunicationRoute(audio, useSpeaker)
-        }
+        }.ignoreResult()
     }
 
     private fun restorePreEngineAudioIfOwned(
@@ -339,7 +340,7 @@ internal object CallTonePlayer {
         runCatching {
             val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             CallAudioRouter.restoreAudioRoute(audio, savedAudioMode)
-        }
+        }.ignoreResult()
     }
 
     private const val RINGBACK_ON_MS = 1_000L

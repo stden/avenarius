@@ -22,6 +22,7 @@ import androidx.core.content.FileProvider
 import com.avenarius.app.model.MediaContent
 import com.avenarius.app.model.PickedKind
 import com.avenarius.app.model.PickedMedia
+import com.avenarius.app.util.ignoreResult
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.jvm.javaio.toByteReadChannel
 import kotlinx.coroutines.CoroutineScope
@@ -229,7 +230,7 @@ internal fun clearMediaTempFiles(context: Context) {
     runCatching {
         File(context.cacheDir, SHARED_MEDIA_DIR).deleteRecursively()
         context.cacheDir.listFiles { f -> f.isFile && f.name.startsWith("capture_") }?.forEach { it.delete() }
-    }
+    }.ignoreResult()
 }
 
 private const val SHARED_MEDIA_DIR = "shared_media"

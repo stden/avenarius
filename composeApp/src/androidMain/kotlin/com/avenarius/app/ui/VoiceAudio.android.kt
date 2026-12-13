@@ -5,6 +5,7 @@ import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import com.avenarius.app.Session
+import com.avenarius.app.util.ignoreResult
 import java.io.File
 import java.net.URL
 import kotlin.concurrent.thread
@@ -61,12 +62,12 @@ actual object VoiceAudio : VoicePlayback {
 
     override fun pause() {
         stopTicking()
-        runCatching { player?.pause() }
+        runCatching { player?.pause() }.ignoreResult()
     }
 
     override fun resume() {
         val mp = player ?: return
-        runCatching { mp.start() }
+        runCatching { mp.start() }.ignoreResult()
         onProgressRef?.let { startTicking(mp, it) }
     }
 
@@ -74,7 +75,7 @@ actual object VoiceAudio : VoicePlayback {
         val mp = player ?: return
         val total = totalMs
         if (total <= 0) return
-        runCatching { mp.seekTo((fraction.coerceIn(0f, 1f) * total).toInt()) }
+        runCatching { mp.seekTo((fraction.coerceIn(0f, 1f) * total).toInt()) }.ignoreResult()
     }
 
     override fun stop() {
@@ -84,8 +85,8 @@ actual object VoiceAudio : VoicePlayback {
         onProgressRef = null
         onFinishedRef = null
         player?.let { mp ->
-            runCatching { mp.stop() }
-            runCatching { mp.release() }
+            runCatching { mp.stop() }.ignoreResult()
+            runCatching { mp.release() }.ignoreResult()
         }
         player = null
     }

@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.avenarius.app.util.ignoreResult
 
 /**
  * Shared ordered start/stop controller for foreground [Service]s.
@@ -28,7 +29,7 @@ internal class ForegroundServiceController(
                 context.startService(intent)
             }
             requested = true
-        }
+        }.ignoreResult()
     }
 
     fun markStopped() {
@@ -43,7 +44,7 @@ internal class ForegroundServiceController(
         }.onFailure {
             // Not allowed from the background — then the service isn't in the
             // foreground either (it would make us a foreground app), so plain stop is safe.
-            runCatching { context.stopService(Intent(context, serviceClass)) }
+            runCatching { context.stopService(Intent(context, serviceClass)) }.ignoreResult()
         }
     }
 }

@@ -3,7 +3,6 @@ package com.avenarius.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
@@ -43,7 +42,6 @@ class QrScanActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         previewView = PreviewView(this)
         setContentView(previewView)
 
@@ -63,28 +61,31 @@ class QrScanActivity : ComponentActivity() {
 
     private fun startCamera() {
         val providerFuture = ProcessCameraProvider.getInstance(this)
-        providerFuture.addListener({
-            val provider = providerFuture.get()
-            val preview =
-                Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-            val scanner =
-                BarcodeScanning.getClient(
-                    BarcodeScannerOptions
+        providerFuture.addListener(
+            {
+                val provider = providerFuture.get()
+                val preview =
+                    Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+                val scanner =
+                    BarcodeScanning.getClient(
+                        BarcodeScannerOptions
+                            .Builder()
+                            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                            .build(),
+                    )
+                val analysis =
+                    ImageAnalysis
                         .Builder()
-                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                        .build(),
-                )
-            val analysis =
-                ImageAnalysis
-                    .Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                    .also { it.setAnalyzer(analysisExecutor) { proxy -> analyze(scanner, proxy) } }
-            runCatching {
-                provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            }.onFailure { finishCancel("Не удалось открыть камеру") }
-        }, ContextCompat.getMainExecutor(this))
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+                        .also { it.setAnalyzer(analysisExecutor) { proxy -> analyze(scanner, proxy) } }
+                runCatching {
+                    provider.unbindAll()
+                    provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                }.onFailure { finishCancel("Не удалось открыть камеру") }
+            },
+            ContextCompat.getMainExecutor(this),
+        )
     }
 
     @androidx.annotation.OptIn(ExperimentalGetImage::class)
@@ -94,7 +95,7 @@ class QrScanActivity : ComponentActivity() {
         proxy: ImageProxy,
     ) {
         val media = proxy.image
-        if (media == null || handled) {
+        if ((media == null) || handled) {
             proxy.close()
             return
         }

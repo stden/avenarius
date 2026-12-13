@@ -3,6 +3,7 @@ package com.avenarius.app.ui
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.avenarius.app.Session
+import com.avenarius.app.util.ignoreResult
 import com.avenarius.app.util.sanitizeFileName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,5 +64,5 @@ actual fun shareText(text: String) {
         }
     runCatching {
         context.startActivity(Intent.createChooser(send, "Поделиться").apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-    }
+    }.ignoreResult()
 }

@@ -5,6 +5,7 @@ import android.media.AudioManager
 import com.avenarius.app.CallAudioRouter
 import com.avenarius.app.Session
 import com.avenarius.app.model.IceServer
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -175,7 +176,7 @@ internal class AndroidCallEngine(
         runCatching {
             prevAudioMode = audioManager.mode
             applyAudioRoute(speakerEnabled)
-        }
+        }.ignoreResult()
     }
 
     private fun applyAudioRoute(useSpeaker: Boolean) {
@@ -198,18 +199,18 @@ internal class AndroidCallEngine(
                     it.setEnabled(video)
                     pc?.addTrack(it, streamIds)
                 }
-        }
+        }.ignoreResult()
 
         // Starting the camera can throw if the CAMERA permission isn't granted yet — the
         // call proceeds audio-only and video can be enabled later.
-        if (video) runCatching { startCamera() }
+        if (video) runCatching { startCamera() }.ignoreResult()
     }
 
     /** Lazily opens the front camera and feeds [videoSource]. Safe to call repeatedly. */
     private fun startCamera() {
         val src = videoSource ?: return
         capturer?.let {
-            runCatching { it.startCapture(1280, 720, 30) }
+            runCatching { it.startCapture(1280, 720, 30) }.ignoreResult()
             return
         }
         val ctx = Session.appContext
@@ -308,7 +309,7 @@ internal class AndroidCallEngine(
         localVideoTrack?.setEnabled(enabled)
         // Start the camera lazily the first time video is turned on (e.g. switching an
         // audio call to video); stop it when turned off.
-        runCatching { if (enabled) startCamera() else capturer?.stopCapture() }
+        runCatching { if (enabled) startCamera() else capturer?.stopCapture() }.ignoreResult()
     }
 
     override fun setSpeakerEnabled(enabled: Boolean) {
@@ -321,13 +322,13 @@ internal class AndroidCallEngine(
     }
 
     override fun close() {
-        runCatching { CallAudioRouter.restoreAudioRoute(audioManager, prevAudioMode) }
-        runCatching { capturer?.stopCapture() }
-        runCatching { capturer?.dispose() }
-        runCatching { surfaceHelper?.dispose() }
-        runCatching { videoSource?.dispose() }
-        runCatching { audioSource?.dispose() }
-        runCatching { pc?.dispose() }
+        runCatching { CallAudioRouter.restoreAudioRoute(audioManager, prevAudioMode) }.ignoreResult()
+        runCatching { capturer?.stopCapture() }.ignoreResult()
+        runCatching { capturer?.dispose() }.ignoreResult()
+        runCatching { surfaceHelper?.dispose() }.ignoreResult()
+        runCatching { videoSource?.dispose() }.ignoreResult()
+        runCatching { audioSource?.dispose() }.ignoreResult()
+        runCatching { pc?.dispose() }.ignoreResult()
         pc = null
         localVideoTrack = null
         remoteVideoTrack = null
@@ -355,7 +356,7 @@ internal class AndroidCallEngine(
                 // Route native WebRTC logs (ICE/DTLS) to logcat for call debugging.
                 runCatching {
                     org.webrtc.Logging.enableLogToDebugOutput(org.webrtc.Logging.Severity.LS_INFO)
-                }
+                }.ignoreResult()
                 PeerConnectionFactory
                     .builder()
                     // Software VP8/VP9 codecs: the device's hardware codecs SIGSEGV inside

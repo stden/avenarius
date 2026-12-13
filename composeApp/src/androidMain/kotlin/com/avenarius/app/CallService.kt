@@ -53,7 +53,7 @@ class CallService : Service() {
 
     private fun goForeground(): Boolean =
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // Android 14+ throws SecurityException if a declared type's runtime
                 // permission isn't granted *right now* — so only claim what we hold.
                 val type = grantedCaptureTypes(this)
@@ -67,7 +67,7 @@ class CallService : Service() {
                 startForeground(ID, notification())
                 true
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // IllegalStateException (background start not allowed), SecurityException
             // (permission revoked in between) — the call still runs, just not as a FGS.
             false
@@ -96,7 +96,7 @@ class CallService : Service() {
 
         /** FGS type mask limited to the capture permissions currently granted. */
         fun grantedCaptureTypes(context: Context): Int {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0
             var type = 0
             if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                 type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
@@ -119,7 +119,7 @@ class CallService : Service() {
             // Without mic or camera permission (the user declined) the service could not
             // legally go foreground — and once startForegroundService() is called it must.
             // So don't start it at all; the call itself works without it.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && grantedCaptureTypes(context) == 0) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && grantedCaptureTypes(context) == 0) return
             controller.start(context)
         }
 

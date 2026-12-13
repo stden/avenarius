@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.avenarius.app.model.DeviceContact
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,6 +80,6 @@ private fun queryContacts(context: Context): List<DeviceContact> {
                     out.putIfAbsent("$name|$normalized", DeviceContact(name, normalized))
                 }
             }
-    }
+    }.ignoreResult()
     return out.values.toList()
 }

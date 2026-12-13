@@ -10,6 +10,7 @@ import com.avenarius.app.ui.formatDateJvm
 import com.avenarius.app.ui.formatDayLabel
 import com.avenarius.app.ui.formatListTimeLabel
 import com.avenarius.app.ui.sameCalendarDay
+import com.avenarius.app.util.ignoreResult
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.test.runTest
 import java.io.ByteArrayInputStream
@@ -73,8 +74,10 @@ class DesktopSpreadsheetAndJvmTimeTest {
                 ex.responseHeaders.add("Content-Type", "application/octet-stream")
                 runCatching {
                     ex.sendResponseHeaders(200, MAX_SPREADSHEET_FILE_BYTES.toLong() + 1024L)
-                    ex.responseBody.close()
-                }
+                    ex.responseBody.write(0)
+                    ex.responseBody.flush()
+                    ex.close()
+                }.ignoreResult()
             }
             server.start()
             val base = "http://127.0.0.1:${server.address.port}"
