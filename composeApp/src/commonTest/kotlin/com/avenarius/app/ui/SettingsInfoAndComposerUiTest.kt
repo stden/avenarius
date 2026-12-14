@@ -14,13 +14,15 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -146,7 +148,8 @@ class SettingsInfoAndComposerUiTest {
             onNodeWithText("Загрузка данных…").performScrollTo().assertExists()
             runOnIdle {
                 spreadsheetLoading = false
-                spreadsheet = SpreadsheetSnapshot(spreadsheetUrl, 1_700_000_000_000L, listOf(SheetTab("Лист1", listOf(listOf("A"), listOf("1")))))
+                spreadsheet =
+                    SpreadsheetSnapshot(spreadsheetUrl, 1_700_000_000_000L, listOf(SheetTab("Лист1", listOf(listOf("A"), listOf("1")))))
                 spreadsheetNeedsAuth = true
             }
             onNodeWithText("нужен вход", substring = true).performScrollTo().assertExists()
@@ -175,11 +178,11 @@ class SettingsInfoAndComposerUiTest {
 
             // Privacy dropdowns and switches
             onNodeWithText("Поиск по номеру").performScrollTo().performClick()
-            onAllNodesWithText("Контакты")[0].performClick()
+            onAllNodesWithText("Контакты").onLast().performClick()
             onNodeWithText("Звонки").performScrollTo().performClick()
-            onNodeWithText("Никто").performClick()
+            onAllNodesWithText("Никто").onLast().performClick()
             onNodeWithText("Приглашения в чаты").performScrollTo().performClick()
-            onAllNodesWithText("Все")[0].performClick()
+            onAllNodesWithText("Все").onLast().performClick()
             onNodeWithText("Скрывать «в сети»").performScrollTo().performClick()
             onNodeWithText("Отметки о прочтении").performScrollTo().performClick()
             runOnIdle {
@@ -348,7 +351,14 @@ class SettingsInfoAndComposerUiTest {
                     media =
                         listOf(
                             MediaAttach(MediaType.PHOTO, "https://example.com/p.jpg", width = 100, height = 100),
-                            MediaAttach(MediaType.VIDEO, "https://example.com/v.jpg", width = 100, height = 100, videoId = 9L, durationSec = 75),
+                            MediaAttach(
+                                MediaType.VIDEO,
+                                "https://example.com/v.jpg",
+                                width = 100,
+                                height = 100,
+                                videoId = 9L,
+                                durationSec = 75,
+                            ),
                         ),
                 )
             val fileMsg =
@@ -434,7 +444,9 @@ class SettingsInfoAndComposerUiTest {
             }
 
             // Media tab
+            val list = onNode(hasScrollToIndexAction())
             onNodeWithText("Медиа").performClick()
+            list.performScrollToNode(hasText("1:15", substring = true))
             onNodeWithContentDescription("Видео").assertExists()
 
             // Files tab
@@ -442,6 +454,7 @@ class SettingsInfoAndComposerUiTest {
                 currentMedia = ChatMedia(chatId = chatId, kind = MediaKind.FILES, items = listOf(fileMsg), loading = false, end = true)
             }
             onNodeWithText("Файлы").performClick()
+            list.performScrollToNode(hasText("readme"))
             onNodeWithText("report.pdf").assertExists()
             onNodeWithText("readme").assertExists()
             onNodeWithText("FILE").assertExists()
@@ -452,7 +465,9 @@ class SettingsInfoAndComposerUiTest {
                     ChatMedia(chatId = chatId, kind = MediaKind.LINKS, items = listOf(linkMsg1, linkMsg2), loading = false, end = true)
             }
             onNodeWithText("Ссылки").performClick()
+            list.performScrollToNode(hasText("Документация"))
             onNodeWithText("Документация").performClick()
+            list.performScrollToNode(hasText("example.net"))
             onNodeWithText("example.net").assertExists()
             runOnIdle { assertTrue("https://example.org/docs" in openedUris) }
 
@@ -462,6 +477,7 @@ class SettingsInfoAndComposerUiTest {
                     ChatMedia(chatId = chatId, kind = MediaKind.VOICE, items = listOf(voiceMsg1, voiceMsg2), loading = false, end = true)
             }
             onNodeWithText("Голосовые").performClick()
+            list.performScrollToNode(hasText("Алиса · 0:30"))
             onNodeWithText("Вы · 0:12").assertExists()
             onNodeWithText("Алиса · 0:30").assertExists()
         }
@@ -546,16 +562,16 @@ class SettingsInfoAndComposerUiTest {
                     }
                 }
 
+            val fieldState = mutableStateOf(TextFieldValue("Привет мир", TextRange(0, 6)))
             setContent {
                 val clipboard = LocalClipboardManager.current
-                val fieldState = remember { mutableStateOf(TextFieldValue("Привет мир", TextRange(0, 6))) }
                 val spansState = remember { mutableStateOf<List<TextSpan>>(emptyList()) }
                 val focus = remember { FocusRequester() }
                 val interactions = remember { MutableInteractionSource() }
 
                 AvenariusTheme(dark = false, accent = Accent.BLUE, uiScale = 1f, fontScale = 1f) {
                     when (mode) {
-                        0 ->
+                        0 -> {
                             ChatTopBarSection(
                                 chat = dialogChat,
                                 messages = listOf(msg1, msg2),
@@ -605,7 +621,9 @@ class SettingsInfoAndComposerUiTest {
                                 jumpTo = { false },
                                 onShowPinned = { events += "showPinned" },
                             )
-                        1 ->
+                        }
+
+                        1 -> {
                             ChatTopBarSection(
                                 chat = dialogChat,
                                 messages = listOf(msg1, msg2),
@@ -654,7 +672,9 @@ class SettingsInfoAndComposerUiTest {
                                 jumpTo = { false },
                                 onShowPinned = {},
                             )
-                        2 ->
+                        }
+
+                        2 -> {
                             ChatComposerSection(
                                 chat = composerChat,
                                 myId = 10L,
@@ -685,7 +705,9 @@ class SettingsInfoAndComposerUiTest {
                                 onOpenStickerPanel = { events += "stickers" },
                                 onEmojiUsed = { events += "emoji:$it" },
                             )
-                        else ->
+                        }
+
+                        else -> {
                             ChatOverlaysAndDialogs(
                                 chat = dialogChat,
                                 messages = listOf(msg1, msg2),
@@ -723,6 +745,7 @@ class SettingsInfoAndComposerUiTest {
                                 onLeaveGroup = { events += "leaveGroup" },
                                 onDeleteChat = { events += "confirmDeleteChat" },
                             )
+                        }
                     }
                 }
             }
@@ -746,7 +769,12 @@ class SettingsInfoAndComposerUiTest {
             onNodeWithText("Удалить чат").performClick()
             runOnIdle {
                 assertEquals(20L, addPrompt?.userId)
-                assertTrue(listOf("call:20:false", "call:20:true", "showPinned", "openSearch", "sheet", "mute", "clear", "deleteChat").all { it in events })
+                assertTrue(
+                    listOf("call:20:false", "call:20:true", "showPinned", "openSearch", "sheet", "mute", "clear", "deleteChat").all {
+                        it in
+                            events
+                    },
+                )
                 mode = 1
             }
 
@@ -764,7 +792,10 @@ class SettingsInfoAndComposerUiTest {
             onNodeWithText("Стикеры").performClick()
             onNodeWithContentDescription("Клавиатура").performClick()
             onNodeWithContentDescription("Прикрепить").performClick()
-            runOnIdle { pendingList = emptyList() }
+            runOnIdle {
+                pendingList = emptyList()
+                fieldState.value = TextFieldValue("Привет мир", TextRange(0, 6))
+            }
             onNodeWithText("Ж").performClick()
             onNodeWithContentDescription("Отправить").performClick()
             runOnIdle { recording = true }

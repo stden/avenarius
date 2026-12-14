@@ -58,8 +58,8 @@ import com.avenarius.app.ui.screens.PendingAction
 import com.avenarius.app.ui.screens.PendingThumbnail
 import com.avenarius.app.ui.screens.PhotoPicker
 import com.avenarius.app.ui.screens.PinnedBar
-import com.avenarius.app.ui.screens.ReadBySheet
 import com.avenarius.app.ui.screens.ReactionsSheet
+import com.avenarius.app.ui.screens.ReadBySheet
 import com.avenarius.app.ui.screens.RecordingDot
 import com.avenarius.app.ui.screens.RecordingTimerText
 import com.avenarius.app.ui.screens.SelectionBar
@@ -221,21 +221,25 @@ class SheetsAndOverlaysUiTest {
             setContent {
                 AvenariusTheme(dark = false, accent = Accent.BLUE, uiScale = 1f, fontScale = 1f) {
                     when (stage) {
-                        0 ->
+                        0 -> {
                             FolderActionsSheet(
                                 folder = fWork,
                                 onDismiss = {},
                                 onEdit = { edited++ },
                                 onDelete = { deleted++ },
                             )
-                        1 ->
+                        }
+
+                        1 -> {
                             FolderPickSheet(
                                 chat = chats[0],
                                 folders = listOf(fWork, fFriends),
                                 onToggle = { toggled += it.id },
                                 onDismiss = {},
                             )
-                        2 ->
+                        }
+
+                        2 -> {
                             FoldersSheet(
                                 folders = listOf(fAll, fWork, fFriends),
                                 onMove = { id, by -> moves += id to by },
@@ -243,7 +247,9 @@ class SheetsAndOverlaysUiTest {
                                 onCreate = { createdClicks++ },
                                 onDismiss = {},
                             )
-                        3 ->
+                        }
+
+                        3 -> {
                             FolderEditorSheet(
                                 folder = fWork,
                                 chats = chats,
@@ -252,7 +258,9 @@ class SheetsAndOverlaysUiTest {
                                 onDelete = { deleted++ },
                                 onDismiss = {},
                             )
-                        else ->
+                        }
+
+                        else -> {
                             FolderEditorSheet(
                                 folder = ChatFolder(id = "", title = ""),
                                 chats = chats,
@@ -261,6 +269,7 @@ class SheetsAndOverlaysUiTest {
                                 onDelete = null,
                                 onDismiss = {},
                             )
+                        }
                     }
                 }
             }
@@ -564,7 +573,7 @@ class SheetsAndOverlaysUiTest {
             setContent {
                 AvenariusTheme(dark = false, accent = Accent.BLUE, uiScale = 1f, fontScale = 1f) {
                     when (stage) {
-                        0 ->
+                        0 -> {
                             ReactionsSheet(
                                 byEmoji = null,
                                 myId = 1L,
@@ -572,7 +581,9 @@ class SheetsAndOverlaysUiTest {
                                 onDismiss = {},
                                 onOpenUser = { openedUser = it },
                             )
-                        1 ->
+                        }
+
+                        1 -> {
                             ReactionsSheet(
                                 byEmoji = mapOf("👍" to listOf(1L, 2L), "🔥" to listOf(3L)),
                                 myId = 1L,
@@ -580,7 +591,9 @@ class SheetsAndOverlaysUiTest {
                                 onDismiss = {},
                                 onOpenUser = { openedUser = it },
                             )
-                        2 ->
+                        }
+
+                        2 -> {
                             ReadBySheet(
                                 readers = emptyList(),
                                 totalMembers = 5,
@@ -588,7 +601,9 @@ class SheetsAndOverlaysUiTest {
                                 onDismiss = {},
                                 onOpenUser = { openedUser = it },
                             )
-                        3 ->
+                        }
+
+                        3 -> {
                             ReadBySheet(
                                 readers = emptyList(),
                                 totalMembers = 0,
@@ -596,7 +611,9 @@ class SheetsAndOverlaysUiTest {
                                 onDismiss = {},
                                 onOpenUser = { openedUser = it },
                             )
-                        4 ->
+                        }
+
+                        4 -> {
                             ReadBySheet(
                                 readers = listOf(users[2L]!!, users[3L]!!),
                                 totalMembers = 5,
@@ -604,7 +621,9 @@ class SheetsAndOverlaysUiTest {
                                 onDismiss = {},
                                 onOpenUser = { openedUser = it },
                             )
-                        5 ->
+                        }
+
+                        5 -> {
                             Column {
                                 ChatSearchBar(
                                     query = "тест",
@@ -649,14 +668,18 @@ class SheetsAndOverlaysUiTest {
                                 )
                                 PendingAction(AppIcons.Retry, "Повторить", Color.Blue) { actions += "retry" }
                             }
-                        6 ->
+                        }
+
+                        6 -> {
                             Column {
                                 PendingThumbnail(PendingAttach(null, PickedKind.FILE, UploadState.FAILED, 0f))
                                 PendingThumbnail(PendingAttach(null, PickedKind.PHOTO, UploadState.DONE, 1f))
                                 PendingThumbnail(PendingAttach(null, PickedKind.PHOTO, UploadState.UPLOADING, 0.5f))
                                 PendingThumbnail(PendingAttach(null, PickedKind.PHOTO, UploadState.UPLOADING, 0f))
                             }
-                        7 ->
+                        }
+
+                        7 -> {
                             AttachSheet(
                                 onDismiss = { actions += "attachDismiss" },
                                 onGallery = { actions += "gallery" },
@@ -665,6 +688,8 @@ class SheetsAndOverlaysUiTest {
                                 onVideo = { actions += "video" },
                                 onPoll = { actions += "poll" },
                             )
+                        }
+
                         8 -> {
                             val listState = rememberLazyListState()
                             val many = List(30) { i -> msg.copy(id = "m$i", time = 1_700_000_000_000L + i * 1_000L) }
@@ -676,7 +701,8 @@ class SheetsAndOverlaysUiTest {
                                 JumpToLatestButton(listState, many.size, Color.LightGray)
                             }
                         }
-                        9 ->
+
+                        9 -> {
                             MediaViewerOverlay(
                                 viewer = MediaViewer.Loading,
                                 canForward = false,
@@ -686,6 +712,8 @@ class SheetsAndOverlaysUiTest {
                                 onGalleryPage = {},
                                 onClose = { actions += "closeLoading" },
                             )
+                        }
+
                         10 -> {
                             val img1 = MediaViewer.Image("https://example.com/1.jpg", source = msg)
                             val img2 = MediaViewer.Image("https://example.com/2.jpg", source = msg)
@@ -699,7 +727,8 @@ class SheetsAndOverlaysUiTest {
                                 onClose = { actions += "closeGallery" },
                             )
                         }
-                        else ->
+
+                        else -> {
                             MediaViewerOverlay(
                                 viewer = MediaViewer.Video("https://example.com/v.mp4", source = msg),
                                 canForward = true,
@@ -709,6 +738,7 @@ class SheetsAndOverlaysUiTest {
                                 onGalleryPage = {},
                                 onClose = { actions += "closeVideo" },
                             )
+                        }
                     }
                 }
             }

@@ -10,6 +10,7 @@ import com.avenarius.app.model.CallSetup
 import com.avenarius.app.model.Chat
 import com.avenarius.app.model.ChatFolder
 import com.avenarius.app.model.IncomingCall
+import com.avenarius.app.model.MaxLink
 import com.avenarius.app.model.MediaContent
 import com.avenarius.app.model.Message
 import com.avenarius.app.model.OutAttach
@@ -33,6 +34,7 @@ import com.avenarius.app.net.ReadMark
 import com.avenarius.app.net.SearchPage
 import com.avenarius.app.net.SessionInfo
 import com.avenarius.app.net.SyncResult
+import com.avenarius.app.net.TypingEvent
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.toByteArray
 import kotlinx.coroutines.CompletableDeferred
@@ -68,9 +70,19 @@ internal class FakeMaxClient : MaxApi {
     override val deletions: SharedFlow<MessageDeletion> get() = _deletions
     private val _incomingCalls = MutableSharedFlow<IncomingCall>(extraBufferCapacity = 8)
     override val incomingCalls: SharedFlow<IncomingCall> get() = _incomingCalls
+    private val _typing = MutableSharedFlow<TypingEvent>(extraBufferCapacity = 16)
+    override val typing: SharedFlow<TypingEvent> get() = _typing
     override val drops: SharedFlow<Unit> get() = _drops
     override var isConnected: Boolean = false
         private set
+
+    val typingSent = mutableListOf<Long>()
+
+    fun emitTyping(e: TypingEvent) = _typing.tryEmit(e)
+
+    override suspend fun sendTyping(chatId: Long) {
+        typingSent += chatId
+    }
 
     // --- scriptable responses ---
     var account = Account(userId = 100L, firstName = "Тест")
@@ -551,10 +563,12 @@ internal class FakeMaxClient : MaxApi {
 
     var foundByPhone: FoundUser = FoundUser(1L, "Найден")
     var foundByPhoneMap: Map<String, FoundUser?>? = null
+    var findByPhoneHandler: (suspend (String) -> FoundUser)? = null
     val phoneLookups = mutableListOf<String>()
 
     override suspend fun findByPhone(phone: String): FoundUser {
         phoneLookups += phone
+        findByPhoneHandler?.let { return it(phone) }
         val map = foundByPhoneMap
         return if (map != null) map[phone] ?: error("not found") else foundByPhone
     }
@@ -593,6 +607,7 @@ internal class FakeMaxClient : MaxApi {
     val votes = mutableListOf<List<Int>>()
     var voteFailure: Throwable? = null
     var voteGate: CompletableDeferred<Unit>? = null
+    var votePollResult: Poll? = null
 
     override suspend fun votePoll(
         chatId: Long,
@@ -603,7 +618,7 @@ internal class FakeMaxClient : MaxApi {
         votes += answerIds
         voteGate?.await()
         voteFailure?.let { throw it }
-        return null
+        return votePollResult
     }
 
     var reactionUsers: List<Pair<Long, String>> = emptyList()
@@ -701,6 +716,23 @@ internal class FakeMaxClient : MaxApi {
     val renames = mutableListOf<Triple<Long, String, String?>>()
     val removedContacts = mutableListOf<Long>()
     var contactFailure: Throwable? = null
+    var addContactResult: UserInfo? = null
+    var renameContactResult: UserInfo? = null
+    val revokedLinkChats = mutableListOf<Long>()
+    var revokeLinkResult: Chat? = null
+    var revokeLinkFailure: Throwable? = null
+    var createGroupCallCount = 0
+
+    override suspend fun revokeChatLink(chatId: Long): Chat? {
+        revokedLinkChats += chatId
+        revokeLinkFailure?.let { throw it }
+        return revokeLinkResult
+    }
+
+    override suspend fun createGroupCall(): MaxLink.JoinCall {
+        createGroupCallCount++
+        return MaxLink.JoinCall("group-call-slug")
+    }
 
     override suspend fun addContact(
         userId: Long,
@@ -709,7 +741,7 @@ internal class FakeMaxClient : MaxApi {
     ): UserInfo? {
         addedContacts += Triple(userId, firstName, lastName)
         contactFailure?.let { throw it }
-        return null
+        return addContactResult
     }
 
     override suspend fun renameContact(
@@ -719,7 +751,7 @@ internal class FakeMaxClient : MaxApi {
     ): UserInfo? {
         renames += Triple(userId, firstName, lastName)
         contactFailure?.let { throw it }
-        return null
+        return renameContactResult
     }
 
     override suspend fun removeContact(userId: Long) {
