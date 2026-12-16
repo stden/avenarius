@@ -113,14 +113,24 @@ class MaxClientFullTest {
             val client = MaxClient(transport = transport)
             transport.handler = { op, _ ->
                 when (op) {
-                    76 -> buildJsonObject { put("conversationId", "room") }
-                    84 -> buildJsonObject { put("joinLink", "https://max.ru/joincall/room-token") }
-                    166 ->
+                    76 -> {
+                        buildJsonObject { put("conversationId", "room") }
+                    }
+
+                    84 -> {
+                        buildJsonObject { put("joinLink", "https://max.ru/joincall/room-token") }
+                    }
+
+                    166 -> {
                         buildJsonObject {
                             put("conversationId", "room")
                             put("internalParams", """{"id":{"internal":117},"endpoint":"wss://sfu.example/ws2"}""")
                         }
-                    else -> error("Unexpected opcode $op")
+                    }
+
+                    else -> {
+                        error("Unexpected opcode $op")
+                    }
                 }
             }
 
@@ -147,7 +157,9 @@ class MaxClientFullTest {
             // 1) startAuth BEFORE connect (no callsSeed -> plain JSON request)
             transport.handler = { op, _ ->
                 when (op) {
-                    17 -> buildJsonObject { put("token", "tmp-plain") } // default codeLength = 6
+                    17 -> buildJsonObject { put("token", "tmp-plain") }
+
+                    // default codeLength = 6
                     else -> buildJsonObject {}
                 }
             }
@@ -156,12 +168,16 @@ class MaxClientFullTest {
             // 2) connect() performs handshake, captures callsSeed + recovery-url, starts ping
             transport.handler = { op, _ ->
                 when (op) {
-                    6 ->
+                    6 -> {
                         buildJsonObject {
                             put("callsSeed", 987654321L)
                             put("recovery-url", "https://max.ru/recover")
                         }
-                    else -> buildJsonObject {}
+                    }
+
+                    else -> {
+                        buildJsonObject {}
+                    }
                 }
             }
             client.connect("dev-123", "mt-456")
@@ -307,8 +323,11 @@ class MaxClientFullTest {
 
             transport.handler = { op, _ ->
                 when (op) {
-                    112 -> buildJsonObject { put("trackId", "2fa-trk") }
-                    104 ->
+                    112 -> {
+                        buildJsonObject { put("trackId", "2fa-trk") }
+                    }
+
+                    104 -> {
                         buildJsonObject {
                             putJsonObject("password") {
                                 put("enabled", 1)
@@ -316,19 +335,30 @@ class MaxClientFullTest {
                                 put("email", "u***@x.ru")
                             }
                         }
-                    113 -> buildJsonObject { put("trackId", "confirmed-trk") }
-                    109 ->
+                    }
+
+                    113 -> {
+                        buildJsonObject { put("trackId", "confirmed-trk") }
+                    }
+
+                    109 -> {
                         buildJsonObject {
                             put("codeLength", 6)
                             put("blockingDuration", 60L)
                         }
-                    101 ->
+                    }
+
+                    101 -> {
                         buildJsonObject {
                             putJsonObject("tokenAttrs") {
                                 putJsonObject("LOGIN") { put("token", "restored-tok") }
                             }
                         }
-                    else -> buildJsonObject {}
+                    }
+
+                    else -> {
+                        buildJsonObject {}
+                    }
                 }
             }
 
@@ -394,7 +424,7 @@ class MaxClientFullTest {
             // Rich sync: self-chat, dialog with Alice (10 xor 20 = 30), muted group, channel with ONLY_ADMIN_CAN_ADD_MEMBER
             transport.handler = { op, _ ->
                 when (op) {
-                    19 ->
+                    19 -> {
                         buildJsonObject {
                             put("token", "rolled-tok")
                             putJsonObject("config") {
@@ -470,7 +500,9 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    32 ->
+                    }
+
+                    32 -> {
                         buildJsonObject {
                             putJsonArray("contacts") {
                                 addJsonObject {
@@ -490,7 +522,9 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    35 ->
+                    }
+
+                    35 -> {
                         buildJsonObject {
                             putJsonObject("presence") {
                                 putJsonObject("20") {
@@ -499,7 +533,11 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    else -> buildJsonObject {}
+                    }
+
+                    else -> {
+                        buildJsonObject {}
+                    }
                 }
             }
 
@@ -770,11 +808,15 @@ class MaxClientFullTest {
             // Calls stage 1: startCall, acceptCall, hangupCall, sendTyping
             transport.handler = { op, _ ->
                 when (op) {
-                    78 ->
+                    78 -> {
                         buildJsonObject {
                             put("internalCallerParams", """{"endpoint":"wss://sfu/ws2","id":{"internal":"7","external":"10"}}""")
                         }
-                    else -> buildJsonObject {}
+                    }
+
+                    else -> {
+                        buildJsonObject {}
+                    }
                 }
             }
             assertEquals("wss://sfu/ws2", client.startCall(20L, isVideo = false).wsEndpoint)
@@ -816,8 +858,11 @@ class MaxClientFullTest {
             val progressValues = mutableListOf<Float>()
             transport.handler = { op, _ ->
                 when (op) {
-                    80 -> buildJsonObject { put("url", "https://upload.local/photo") }
-                    82 ->
+                    80 -> {
+                        buildJsonObject { put("url", "https://upload.local/photo") }
+                    }
+
+                    82 -> {
                         buildJsonObject {
                             putJsonArray("info") {
                                 addJsonObject {
@@ -827,7 +872,9 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    87 ->
+                    }
+
+                    87 -> {
                         buildJsonObject {
                             putJsonArray("info") {
                                 addJsonObject {
@@ -836,7 +883,11 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    else -> buildJsonObject {}
+                    }
+
+                    else -> {
+                        buildJsonObject {}
+                    }
                 }
             }
 
@@ -900,8 +951,11 @@ class MaxClientFullTest {
             // 2) Profile, privacy, groups, contacts, search, and media download URLs
             transport.handler = { op, _ ->
                 when (op) {
-                    16 -> buildJsonObject { putJsonObject("profile") { put("id", 10L) } }
-                    22 ->
+                    16 -> {
+                        buildJsonObject { putJsonObject("profile") { put("id", 10L) } }
+                    }
+
+                    22 -> {
                         buildJsonObject {
                             putJsonObject("user") {
                                 put("SEARCH_BY_PHONE", "CONTACTS")
@@ -911,7 +965,9 @@ class MaxClientFullTest {
                                 put("SHOW_READ_MARK", true)
                             }
                         }
-                    57 ->
+                    }
+
+                    57 -> {
                         buildJsonObject {
                             putJsonObject("chat") {
                                 put("id", -500L)
@@ -919,7 +975,9 @@ class MaxClientFullTest {
                                 put("title", "Joined")
                             }
                         }
-                    48 ->
+                    }
+
+                    48 -> {
                         buildJsonObject {
                             putJsonObject("chat") {
                                 put("id", -500L)
@@ -927,7 +985,9 @@ class MaxClientFullTest {
                                 putJsonObject("participants") { put("20", 999L) }
                             }
                         }
-                    59 ->
+                    }
+
+                    59 -> {
                         buildJsonObject {
                             putJsonArray("members") {
                                 addJsonObject {
@@ -938,18 +998,24 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    64 ->
+                    }
+
+                    64 -> {
                         buildJsonObject {
                             putJsonObject("chat") { put("id", -777L) }
                         }
-                    46 ->
+                    }
+
+                    46 -> {
                         buildJsonObject {
                             putJsonObject("contact") {
                                 put("id", 33L)
                                 putJsonArray("names") { addJsonObject { put("firstName", "Олег") } }
                             }
                         }
-                    32 ->
+                    }
+
+                    32 -> {
                         buildJsonObject {
                             putJsonArray("contacts") {
                                 addJsonObject {
@@ -958,7 +1024,9 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    60 ->
+                    }
+
+                    60 -> {
                         buildJsonObject {
                             putJsonArray("result") {
                                 addJsonObject {
@@ -970,10 +1038,23 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    83 -> buildJsonObject { put("MP4_720", "https://cdn/v720.mp4") }
-                    301 -> buildJsonObject { put("m4a", "https://cdn/voice.m4a") }
-                    88 -> buildJsonObject { put("url", "https://cdn/file.pdf") }
-                    else -> buildJsonObject {}
+                    }
+
+                    83 -> {
+                        buildJsonObject { put("MP4_720", "https://cdn/v720.mp4") }
+                    }
+
+                    301 -> {
+                        buildJsonObject { put("m4a", "https://cdn/voice.m4a") }
+                    }
+
+                    88 -> {
+                        buildJsonObject { put("url", "https://cdn/file.pdf") }
+                    }
+
+                    else -> {
+                        buildJsonObject {}
+                    }
                 }
             }
 
@@ -1124,7 +1205,10 @@ class MaxClientFullTest {
 
             transport.handler = { op, payload ->
                 when (op) {
-                    6 -> buildJsonObject {}
+                    6 -> {
+                        buildJsonObject {}
+                    }
+
                     34 -> {
                         val id = payload["contactId"]?.toString()?.toLongOrNull() ?: 0L
                         if (id == 999L) {
@@ -1147,7 +1231,8 @@ class MaxClientFullTest {
                             }
                         }
                     }
-                    19 ->
+
+                    19 -> {
                         buildJsonObject {
                             putJsonObject("profile") {
                                 putJsonObject("contact") {
@@ -1182,7 +1267,9 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    32 ->
+                    }
+
+                    32 -> {
                         buildJsonObject {
                             putJsonArray("contacts") {
                                 addJsonObject {
@@ -1201,7 +1288,11 @@ class MaxClientFullTest {
                                 }
                             }
                         }
-                    else -> buildJsonObject {}
+                    }
+
+                    else -> {
+                        buildJsonObject {}
+                    }
                 }
             }
 

@@ -70,32 +70,52 @@ object MsgPack {
         v: Long,
     ) {
         when {
-            v in 0..0x7f -> out.u8(v.toInt()) // positive fixint
-            v in -32..-1 -> out.u8(v.toInt() and 0xff) // negative fixint
+            v in 0..0x7f -> {
+                out.u8(v.toInt())
+            }
+
+            // positive fixint
+            v in -32..-1 -> {
+                out.u8(v.toInt() and 0xff)
+            }
+
+            // negative fixint
             v in 0..0xff -> {
                 out.u8(0xcc)
                 out.u8(v.toInt())
-            } // uint8
+            }
+
+            // uint8
             v in 0..0xffff -> {
                 out.u8(0xcd)
                 out.u16(v.toInt())
-            } // uint16
+            }
+
+            // uint16
             v in 0..0xffffffffL -> {
                 out.u8(0xce)
                 out.u32(v)
-            } // uint32
+            }
+
+            // uint32
             v in -128..127 -> {
                 out.u8(0xd0)
                 out.u8(v.toInt() and 0xff)
-            } // int8
+            }
+
+            // int8
             v in -32768..32767 -> {
                 out.u8(0xd1)
                 out.u16(v.toInt())
-            } // int16
+            }
+
+            // int16
             v in -2147483648..2147483647 -> {
                 out.u8(0xd2)
                 out.u32(v)
-            } // int32
+            }
+
+            // int32
             else -> {
                 out.u8(0xd3)
                 out.u64(v)
@@ -117,15 +137,20 @@ object MsgPack {
     ) {
         val bytes = s.encodeToByteArray()
         when {
-            bytes.size < 32 -> out.u8(0xa0 or bytes.size)
+            bytes.size < 32 -> {
+                out.u8(0xa0 or bytes.size)
+            }
+
             bytes.size < 256 -> {
                 out.u8(0xd9)
                 out.u8(bytes.size)
             }
+
             bytes.size < 65536 -> {
                 out.u8(0xda)
                 out.u16(bytes.size)
             }
+
             else -> {
                 out.u8(0xdb)
                 out.u32(bytes.size.toLong())
@@ -140,11 +165,15 @@ object MsgPack {
     ) {
         val n = obj.size
         when {
-            n < 16 -> out.u8(0x80 or n)
+            n < 16 -> {
+                out.u8(0x80 or n)
+            }
+
             n < 65536 -> {
                 out.u8(0xde)
                 out.u16(n)
             }
+
             else -> {
                 out.u8(0xdf)
                 out.u32(n.toLong())
@@ -162,11 +191,15 @@ object MsgPack {
     ) {
         val n = arr.size
         when {
-            n < 16 -> out.u8(0x90 or n)
+            n < 16 -> {
+                out.u8(0x90 or n)
+            }
+
             n < 65536 -> {
                 out.u8(0xdc)
                 out.u16(n)
             }
+
             else -> {
                 out.u8(0xdd)
                 out.u32(n.toLong())
@@ -185,44 +218,111 @@ object MsgPack {
     private fun readElement(src: ByteSource): JsonElement {
         val b = src.u8()
         return when {
-            b <= 0x7f -> JsonPrimitive(b) // positive fixint
-            b >= 0xe0 -> JsonPrimitive(b - 256) // negative fixint
-            b in 0x80..0x8f -> readMap(src, b and 0x0f) // fixmap
-            b in 0x90..0x9f -> readArray(src, b and 0x0f) // fixarray
-            b in 0xa0..0xbf -> JsonPrimitive(src.str(b and 0x1f)) // fixstr
+            b <= 0x7f -> JsonPrimitive(b)
+
+            // positive fixint
+            b >= 0xe0 -> JsonPrimitive(b - 256)
+
+            // negative fixint
+            b in 0x80..0x8f -> readMap(src, b and 0x0f)
+
+            // fixmap
+            b in 0x90..0x9f -> readArray(src, b and 0x0f)
+
+            // fixarray
+            b in 0xa0..0xbf -> JsonPrimitive(src.str(b and 0x1f))
+
+            // fixstr
             b == 0xc0 -> JsonNull
+
             b == 0xc2 -> JsonPrimitive(false)
+
             b == 0xc3 -> JsonPrimitive(true)
-            b == 0xc4 -> JsonPrimitive(src.binAsString(src.u8())) // bin8
-            b == 0xc5 -> JsonPrimitive(src.binAsString(src.u16())) // bin16
-            b == 0xc6 -> JsonPrimitive(src.binAsString(src.u32().toInt())) // bin32
+
+            b == 0xc4 -> JsonPrimitive(src.binAsString(src.u8()))
+
+            // bin8
+            b == 0xc5 -> JsonPrimitive(src.binAsString(src.u16()))
+
+            // bin16
+            b == 0xc6 -> JsonPrimitive(src.binAsString(src.u32().toInt()))
+
+            // bin32
             b == 0xca -> JsonPrimitive(Float.fromBits(src.u32().toInt()).toDouble())
+
             b == 0xcb -> JsonPrimitive(Double.fromBits(src.u64()))
-            b == 0xcc -> JsonPrimitive(src.u8().toLong()) // uint8
-            b == 0xcd -> JsonPrimitive(src.u16().toLong()) // uint16
-            b == 0xce -> JsonPrimitive(src.u32()) // uint32
-            b == 0xcf -> readUInt64(src) // uint64
-            b == 0xd0 -> JsonPrimitive(src.u8().toByte().toLong()) // int8
-            b == 0xd1 -> JsonPrimitive(src.u16().toShort().toLong()) // int16
-            b == 0xd2 -> JsonPrimitive(src.u32().toInt().toLong()) // int32
-            b == 0xd3 -> JsonPrimitive(src.u64()) // int64
-            b == 0xd9 -> JsonPrimitive(src.str(src.u8())) // str8
-            b == 0xda -> JsonPrimitive(src.str(src.u16())) // str16
-            b == 0xdb -> JsonPrimitive(src.str(src.u32().toInt())) // str32
-            b == 0xde -> readMap(src, src.u16()) // map16
-            b == 0xdf -> readMap(src, src.u32().toInt()) // map32
-            b == 0xdc -> readArray(src, src.u16()) // array16
-            b == 0xdd -> readArray(src, src.u32().toInt()) // array32
+
+            b == 0xcc -> JsonPrimitive(src.u8().toLong())
+
+            // uint8
+            b == 0xcd -> JsonPrimitive(src.u16().toLong())
+
+            // uint16
+            b == 0xce -> JsonPrimitive(src.u32())
+
+            // uint32
+            b == 0xcf -> readUInt64(src)
+
+            // uint64
+            b == 0xd0 -> JsonPrimitive(src.u8().toByte().toLong())
+
+            // int8
+            b == 0xd1 -> JsonPrimitive(src.u16().toShort().toLong())
+
+            // int16
+            b == 0xd2 -> JsonPrimitive(src.u32().toInt().toLong())
+
+            // int32
+            b == 0xd3 -> JsonPrimitive(src.u64())
+
+            // int64
+            b == 0xd9 -> JsonPrimitive(src.str(src.u8()))
+
+            // str8
+            b == 0xda -> JsonPrimitive(src.str(src.u16()))
+
+            // str16
+            b == 0xdb -> JsonPrimitive(src.str(src.u32().toInt()))
+
+            // str32
+            b == 0xde -> readMap(src, src.u16())
+
+            // map16
+            b == 0xdf -> readMap(src, src.u32().toInt())
+
+            // map32
+            b == 0xdc -> readArray(src, src.u16())
+
+            // array16
+            b == 0xdd -> readArray(src, src.u32().toInt())
+
+            // array32
             // Extension types: we don't use their values, but we MUST consume
             // their bytes (1 type byte + data) or the stream desyncs.
-            b == 0xd4 -> readExt(src, 1) // fixext1
-            b == 0xd5 -> readExt(src, 2) // fixext2
-            b == 0xd6 -> readExt(src, 4) // fixext4
-            b == 0xd7 -> readExt(src, 8) // fixext8
-            b == 0xd8 -> readExt(src, 16) // fixext16
-            b == 0xc7 -> readExt(src, src.u8()) // ext8
-            b == 0xc8 -> readExt(src, src.u16()) // ext16
-            b == 0xc9 -> readExt(src, src.u32().toInt()) // ext32
+            b == 0xd4 -> readExt(src, 1)
+
+            // fixext1
+            b == 0xd5 -> readExt(src, 2)
+
+            // fixext2
+            b == 0xd6 -> readExt(src, 4)
+
+            // fixext4
+            b == 0xd7 -> readExt(src, 8)
+
+            // fixext8
+            b == 0xd8 -> readExt(src, 16)
+
+            // fixext16
+            b == 0xc7 -> readExt(src, src.u8())
+
+            // ext8
+            b == 0xc8 -> readExt(src, src.u16())
+
+            // ext16
+            b == 0xc9 -> readExt(src, src.u32().toInt())
+
+            // ext32
             else -> JsonNull // truly unknown -> null
         }
     }

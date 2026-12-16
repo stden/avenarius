@@ -97,15 +97,18 @@ fun AppViewModel.submitCode(code: String) {
                 prefs.token = result.loginToken
                 connectAndSync(result.loginToken)
             }
+
             is CodeResult.NeedPassword -> {
                 passwordTrackId = result.trackId
                 _state.update {
                     it.copy(screen = Screen.PASSWORD, passwordHint = result.hint, passwordEmail = result.email)
                 }
             }
+
             CodeResult.NeedRegister -> {
                 _state.update { it.copy(screen = Screen.REGISTER) }
             }
+
             CodeResult.PasswordRequiredNotSet -> {
                 // Nothing more this device can do: the password must be created on a
                 // device that is already signed in; then the user retries from the phone.
@@ -525,12 +528,17 @@ internal suspend fun AppViewModel.performSend(send: OutgoingSend) {
         try {
             send.attaches[index] =
                 when (media.kind) {
-                    PickedKind.PHOTO ->
+                    PickedKind.PHOTO -> {
                         client.uploadPhoto(media.content, media.fileName, media.mime, onProgress = onProgress)
-                    PickedKind.VIDEO ->
+                    }
+
+                    PickedKind.VIDEO -> {
                         client.uploadVideo(media.content, media.fileName, media.mime, onProgress)
-                    PickedKind.FILE ->
+                    }
+
+                    PickedKind.FILE -> {
                         client.uploadFile(media.content, media.fileName, media.mime, onProgress)
+                    }
                 }
             updatePending(send.chatId, send.cid, index) {
                 it.copy(state = UploadState.DONE, progress = 1f)
@@ -853,4 +861,4 @@ fun AppViewModel.sendPoll(
     sendLone(chat.id, OutAttach.Poll(title, texts, settings))
 }
 
-/** A transient message in the snackbar. */
+// A transient message in the snackbar.

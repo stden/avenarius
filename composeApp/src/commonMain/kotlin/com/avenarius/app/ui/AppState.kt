@@ -101,6 +101,7 @@ fun Screen.isSignedIn(): Boolean =
         Screen.LOADING, Screen.LOGIN, Screen.CODE, Screen.PASSWORD, Screen.PASSWORD_RESTORE, Screen.LOGIN_RESTRICTED,
         Screen.REGISTER,
         -> false
+
         else -> true
     }
 

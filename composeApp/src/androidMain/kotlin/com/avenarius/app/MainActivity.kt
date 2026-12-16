@@ -151,9 +151,13 @@ class MainActivity : ComponentActivity() {
                                 Screen.CODE, Screen.PASSWORD, Screen.PASSWORD_RESTORE, Screen.REGISTER, Screen.CHATS,
                                 Screen.CHAT, Screen.USER, Screen.SHARE_PICK, Screen.ABOUT, Screen.EDIT_PROFILE,
                                 Screen.GROUP, Screen.TWOFA,
-                                -> ConnectionService.start(this@MainActivity)
-                                Screen.LOGIN, Screen.LOGIN_RESTRICTED, Screen.LOADING ->
+                                -> {
+                                    ConnectionService.start(this@MainActivity)
+                                }
+
+                                Screen.LOGIN, Screen.LOGIN_RESTRICTED, Screen.LOADING -> {
                                     ConnectionService.stop(this@MainActivity)
+                                }
                             }
                         }
                 }
@@ -283,14 +287,20 @@ class MainActivity : ComponentActivity() {
     /** Extracts shared content URIs from an ACTION_SEND / ACTION_SEND_MULTIPLE intent. */
     private fun Intent?.shareUris(): List<Uri>? =
         when (this?.action) {
-            Intent.ACTION_SEND ->
+            Intent.ACTION_SEND -> {
                 IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)?.let { listOf(it) }
-            Intent.ACTION_SEND_MULTIPLE ->
+            }
+
+            Intent.ACTION_SEND_MULTIPLE -> {
                 IntentCompat
                     .getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
                     ?.filterNotNull()
                     ?.takeIf { it.isNotEmpty() }
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
 
     private fun requestNotificationPermissionIfNeeded() {

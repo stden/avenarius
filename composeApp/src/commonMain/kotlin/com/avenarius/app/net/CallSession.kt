@@ -643,6 +643,7 @@ class CallSession(
                 is CallSignaling.SignalingEvent.Connected -> {
                     if (attempt.group) connectConference(event.raw) else signalingConnected()
                 }
+
                 is CallSignaling.SignalingEvent.PeerRegistered -> {
                     learnParticipant(event.participantId)
                     if (event.participantId != 0L && event.participantId != setup.internalId) {
@@ -651,6 +652,7 @@ class CallSession(
                     flushCandidates()
                     scheduleCallerOffer()
                 }
+
                 is CallSignaling.SignalingEvent.Accepted -> {
                     learnParticipant(event.participantId)
                     peerAccepted()
@@ -658,6 +660,7 @@ class CallSession(
                     flushCandidates()
                     scheduleCallerOffer()
                 }
+
                 is CallSignaling.SignalingEvent.MediaSettingsChanged -> {
                     if (event.participantId != 0L && event.participantId != setup.internalId) {
                         learnParticipant(event.participantId)
@@ -668,13 +671,17 @@ class CallSession(
                         flushCandidates()
                     }
                 }
+
                 is CallSignaling.SignalingEvent.Hungup -> {
                     if (attempt.group && event.participantId != 0L && event.participantId != setup.internalId) return
                     synchronized(lock) {
                         if (activeAttempt === attempt) finish(attempt, peerEndReason(event.reason))
                     }
                 }
-                is CallSignaling.SignalingEvent.Other -> if (attempt.group) onConferenceEvent(event)
+
+                is CallSignaling.SignalingEvent.Other -> {
+                    if (attempt.group) onConferenceEvent(event)
+                }
             }
         }
 
@@ -702,7 +709,10 @@ class CallSession(
         private suspend fun onConferenceEvent(event: CallSignaling.SignalingEvent.Other) {
             val raw = event.raw
             when (event.kind) {
-                "topology-changed" -> if ((raw["topology"] as? JsonPrimitive)?.contentOrNull == "SERVER") allocateConferenceConsumer()
+                "topology-changed" -> {
+                    if ((raw["topology"] as? JsonPrimitive)?.contentOrNull == "SERVER") allocateConferenceConsumer()
+                }
+
                 "producer-updated" -> {
                     val description = raw["description"]
                     val sdp =
@@ -720,10 +730,12 @@ class CallSession(
                             .toList()
                     sig.acceptConferenceProducer(eng.createConferenceAnswer(), raw["sessionId"], ssrcs)
                 }
-                "error" ->
+
+                "error" -> {
                     if ((raw["error"] as? JsonPrimitive)?.contentOrNull == "conversation-ended") {
                         finish(attempt, "Звонок завершён")
                     }
+                }
             }
         }
 
@@ -734,23 +746,33 @@ class CallSession(
                     gatheredCandidates.add(event)
                     flushCandidates()
                 }
+
                 CallEngineEvent.Checking -> {
                     callLog("engine ICE checking")
                     updateAttempt(attempt) { current ->
                         when {
-                            current.status == CallStatus.CONNECTING -> current.copy(progressText = "Проверка медиаканала…")
-                            current.status == CallStatus.DIALING && !current.ringingPeer ->
+                            current.status == CallStatus.CONNECTING -> {
+                                current.copy(progressText = "Проверка медиаканала…")
+                            }
+
+                            current.status == CallStatus.DIALING && !current.ringingPeer -> {
                                 current.copy(progressText = "Подготовка медиаканала…")
-                            else -> current
+                            }
+
+                            else -> {
+                                current
+                            }
                         }
                     }
                 }
+
                 CallEngineEvent.Connected -> {
                     callLog("engine ICE connected peerAccepted=$peerAccepted")
                     iceConnected = true
                     if (attempt.group) attempt.ringTimeout?.cancel()
                     updateAttempt(attempt) { if (peerAccepted) connected(it) else ringing(it) }
                 }
+
                 CallEngineEvent.Disconnected -> {
                     callLog("engine ICE disconnected")
                     updateAttempt(attempt) { current ->
@@ -761,10 +783,13 @@ class CallSession(
                         }
                     }
                 }
-                is CallEngineEvent.RemoteVideo ->
+
+                is CallEngineEvent.RemoteVideo -> {
                     updateAttempt(attempt) { current ->
                         current.copy(media = current.media.copy(remoteVideoActive = event.active))
                     }
+                }
+
                 CallEngineEvent.Failed -> {
                     callLog("engine WebRTC reported ICE failure or closure")
                     finish(attempt, "Сбой соединения", notifyReason = "FAILED")
@@ -826,17 +851,33 @@ class CallSession(
     private fun peerEndReason(raw: String?): String {
         val current = _state.value
         return when (raw?.uppercase()) {
-            "FAILED" -> "Не удалось соединиться"
-            "REJECTED", "DECLINED" -> "Вызов отклонён"
-            "BUSY" -> "Абонент занят"
-            "MISSED", "TIMEOUT", "NO_ANSWER" -> "Нет ответа"
-            "CANCELED", "CANCELLED" -> "Звонок отменён"
-            else ->
+            "FAILED" -> {
+                "Не удалось соединиться"
+            }
+
+            "REJECTED", "DECLINED" -> {
+                "Вызов отклонён"
+            }
+
+            "BUSY" -> {
+                "Абонент занят"
+            }
+
+            "MISSED", "TIMEOUT", "NO_ANSWER" -> {
+                "Нет ответа"
+            }
+
+            "CANCELED", "CANCELLED" -> {
+                "Звонок отменён"
+            }
+
+            else -> {
                 when {
                     current?.status == CallStatus.ACTIVE -> "Звонок завершён"
                     current?.direction == CallDirection.OUTGOING -> "Вызов отклонён"
                     else -> "Звонок отменён"
                 }
+            }
         }
     }
 

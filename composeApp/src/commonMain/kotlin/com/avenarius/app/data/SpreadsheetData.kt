@@ -1264,12 +1264,15 @@ private fun splitSpreadsheetPersonName(displayName: String): Pair<String, String
     val parts = displayName.trim().split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
     return when {
         parts.isEmpty() -> displayName.trim() to ""
+
         parts.size == 1 -> parts[0] to ""
+
         // Russian FIO ("Фамилия Имя Отчество") -> firstName = "Имя Отчество", lastName = "Фамилия"
         parts.size >= 3 &&
             parts[2].lowercase().let { p ->
                 p.endsWith("вна") || p.endsWith("вич") || p.endsWith("чна") || p.endsWith("ьич")
             } -> parts.drop(1).joinToString(" ") to parts[0]
+
         else -> parts[0] to parts.drop(1).joinToString(" ")
     }
 }
@@ -1297,8 +1300,10 @@ private fun extractContextTokens(
                 when {
                     // Login / participant code like "lvs16", "lom104", "spb_12" (skip "9а", "10б").
                     hasLetter && hasDigit -> word.count { it.isLetter() } >= 2
+
                     // Pure numeric ID / phone / code (skip years 2024..2027 and common ports).
                     hasDigit -> word.length >= 5 && word !in IGNORED_NUMBERS
+
                     // Regular word (surname, school, district, city).
                     else -> word.length >= 4
                 }

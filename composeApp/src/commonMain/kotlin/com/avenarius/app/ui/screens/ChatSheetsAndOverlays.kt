@@ -451,14 +451,19 @@ internal fun ReadBySheet(
                 )
                 Spacer(Modifier.height(Spacing.s))
                 when {
-                    loading && readers.isEmpty() -> SheetLoadingSpinner()
-                    readers.isEmpty() ->
+                    loading && readers.isEmpty() -> {
+                        SheetLoadingSpinner()
+                    }
+
+                    readers.isEmpty() -> {
                         Text(
                             "Пока никто не прочитал",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m),
                         )
+                    }
+
                     else -> {
                         HorizontalDivider()
                         LazyColumn(Modifier.heightIn(max = 360.dp)) {
@@ -820,11 +825,13 @@ internal fun PendingThumbnail(item: PendingAttach) {
         // Scrim, so a light photo doesn't swallow the indicator.
         Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)))
         when {
-            failed ->
+            failed -> {
                 Text("Не отправлено", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onScrim)
+            }
+
             // A closed ring with a tick: this one is up, and the message is only
             // waiting on its siblings.
-            item.state == UploadState.DONE ->
+            item.state == UploadState.DONE -> {
                 Box(contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         progress = { 1f },
@@ -839,19 +846,24 @@ internal fun PendingThumbnail(item: PendingAttach) {
                         modifier = Modifier.size(16.dp),
                     )
                 }
-            item.state == UploadState.UPLOADING && item.progress > 0f ->
+            }
+
+            item.state == UploadState.UPLOADING && item.progress > 0f -> {
                 CircularProgressIndicator(
                     progress = { item.progress },
                     modifier = Modifier.size(32.dp),
                     strokeWidth = 3.dp,
                     color = MaterialTheme.colorScheme.onScrim,
                 )
-            else ->
+            }
+
+            else -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(32.dp),
                     strokeWidth = 3.dp,
                     color = MaterialTheme.colorScheme.onScrim,
                 )
+            }
         }
     }
 }
@@ -1028,8 +1040,11 @@ internal fun MediaViewerOverlay(
         contentAlignment = Alignment.Center,
     ) {
         when (viewer) {
-            is MediaViewer.Loading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.onScrim)
-            is MediaViewer.Image ->
+            is MediaViewer.Loading -> {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.onScrim)
+            }
+
+            is MediaViewer.Image -> {
                 if (viewer.gallery.size > 1) {
                     val gallery = viewer.gallery
                     val pager =
@@ -1041,7 +1056,11 @@ internal fun MediaViewerOverlay(
                 } else {
                     ZoomableImage(viewer.url)
                 }
-            is MediaViewer.Video -> VideoPlayer(viewer.url, Modifier.fillMaxWidth().heightIn(max = 480.dp))
+            }
+
+            is MediaViewer.Video -> {
+                VideoPlayer(viewer.url, Modifier.fillMaxWidth().heightIn(max = 480.dp))
+            }
         }
         Row(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 4.dp)) {
             // The action menu needs a loaded URL (download/share/forward target).

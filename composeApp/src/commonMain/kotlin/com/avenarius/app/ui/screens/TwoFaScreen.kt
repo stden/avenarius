@@ -59,8 +59,11 @@ internal fun TwoFaScreen(
         androidx.compose.runtime.key(flow.step) {
             StepForm(Modifier.padding(padding)) {
                 when (flow.step) {
-                    TwoFaStep.INTRO -> IntroStep(flow.enabled, busy, error, onStartSetup)
-                    TwoFaStep.PASSWORD ->
+                    TwoFaStep.INTRO -> {
+                        IntroStep(flow.enabled, busy, error, onStartSetup)
+                    }
+
+                    TwoFaStep.PASSWORD -> {
                         NewPasswordFieldsForm(
                             heading = if (flow.changing) "Придумайте новый пароль" else "Придумайте пароль",
                             headingStyle = MaterialTheme.typography.headlineSmall,
@@ -68,7 +71,9 @@ internal fun TwoFaScreen(
                             error = error,
                             onSubmit = onSubmitPassword,
                         )
-                    TwoFaStep.HINT ->
+                    }
+
+                    TwoFaStep.HINT -> {
                         PasswordHintForm(
                             headingStyle = MaterialTheme.typography.headlineSmall,
                             blankButtonLabel = "Пропустить",
@@ -77,8 +82,13 @@ internal fun TwoFaScreen(
                             error = error,
                             onSubmit = onSubmitHint,
                         )
-                    TwoFaStep.EMAIL -> EmailStep(busy, error, onSubmitEmail, onSkipEmail)
-                    TwoFaStep.EMAIL_CODE ->
+                    }
+
+                    TwoFaStep.EMAIL -> {
+                        EmailStep(busy, error, onSubmitEmail, onSkipEmail)
+                    }
+
+                    TwoFaStep.EMAIL_CODE -> {
                         EmailVerificationCodeForm(
                             email = flow.pendingEmail,
                             headingStyle = MaterialTheme.typography.headlineSmall,
@@ -86,20 +96,31 @@ internal fun TwoFaScreen(
                             error = error,
                             onSubmit = onSubmitEmailCode,
                         )
-                    TwoFaStep.DONE_SET ->
+                    }
+
+                    TwoFaStep.DONE_SET -> {
                         DoneStep(
                             title = if (flow.changing) "Вы изменили пароль" else "Вы установили пароль",
                             text = "Теперь для входа в профиль каждый раз нужно вводить пароль и код из СМС.",
                             onBack = onBack,
                         )
-                    TwoFaStep.CHECK -> CheckStep(flow.hint, busy, error, onCheckPassword)
-                    TwoFaStep.MANAGE -> ManageStep(flow, busy, error, onChangePassword, onDisable)
-                    TwoFaStep.DONE_REMOVED ->
+                    }
+
+                    TwoFaStep.CHECK -> {
+                        CheckStep(flow.hint, busy, error, onCheckPassword)
+                    }
+
+                    TwoFaStep.MANAGE -> {
+                        ManageStep(flow, busy, error, onChangePassword, onDisable)
+                    }
+
+                    TwoFaStep.DONE_REMOVED -> {
                         DoneStep(
                             title = "Вы отключили пароль",
                             text = "Для входа понадобится только код из СМС.",
                             onBack = onBack,
                         )
+                    }
                 }
             }
         }

@@ -216,7 +216,7 @@ class SecondPassDeduplicationTest {
                 AvenariusTheme(dark = false, accent = Accent.VIOLET, fontScale = 1f, uiScale = 1f) {
                     Column {
                         when (step) {
-                            0 ->
+                            0 -> {
                                 NewPasswordFieldsForm(
                                     heading = "Придумайте пароль",
                                     headingStyle = MaterialTheme.typography.headlineSmall,
@@ -224,7 +224,9 @@ class SecondPassDeduplicationTest {
                                     error = null,
                                     onSubmit = { p, r -> submittedPair = p to r },
                                 )
-                            1 ->
+                            }
+
+                            1 -> {
                                 PasswordHintForm(
                                     headingStyle = MaterialTheme.typography.headlineSmall,
                                     blankButtonLabel = "Пропустить",
@@ -233,7 +235,9 @@ class SecondPassDeduplicationTest {
                                     error = null,
                                     onSubmit = { submittedHint = it },
                                 )
-                            2 ->
+                            }
+
+                            2 -> {
                                 EmailVerificationCodeForm(
                                     email = "user@example.org",
                                     headingStyle = MaterialTheme.typography.titleMedium,
@@ -242,7 +246,9 @@ class SecondPassDeduplicationTest {
                                     maxLength = 4,
                                     onSubmit = { submittedCode = it },
                                 )
-                            else ->
+                            }
+
+                            else -> {
                                 ExistingPasswordCheckForm(
                                     hint = "Любимый цвет",
                                     submitLabel = "Подтвердить",
@@ -250,6 +256,7 @@ class SecondPassDeduplicationTest {
                                     error = null,
                                     onSubmit = { submittedCheck = it },
                                 )
+                            }
                         }
                     }
                 }

@@ -312,13 +312,18 @@ class MaxClient(
                 val msg = payload["message"] as? JsonObject
                 if (chatId != null && msg != null) parseMessage(msg, chatId)?.let { _incoming.emit(it) }
             }
+
             OP_MARK_UPDATE -> {
                 val chatId = payload["chatId"]?.jsonPrimitive?.longOrNullSafe()
                 val mark = payload["mark"]?.jsonPrimitive?.longOrNullSafe()
                 val userId = payload["userId"]?.jsonPrimitive?.longOrNullSafe() ?: 0L
                 if (chatId != null && mark != null) _readMarks.emit(ReadMark(chatId, userId, mark))
             }
-            OP_PRESENCE -> parsePresence(payload)?.let { _presence.emit(it) }
+
+            OP_PRESENCE -> {
+                parsePresence(payload)?.let { _presence.emit(it) }
+            }
+
             OP_NOTIF_TYPING -> {
                 // {chatId, userId, type?} — `type` names the attach being composed; we
                 // show a single "печатает…" regardless.
@@ -326,16 +331,22 @@ class MaxClient(
                 val userId = payload["userId"]?.jsonPrimitive?.longOrNullSafe()
                 if (chatId != null && userId != null && userId != myId) _typing.emit(TypingEvent(chatId, userId))
             }
-            OP_REACTION_UPDATE -> parseReactionUpdate(payload)?.let { _reactionUpdates.emit(it) }
+
+            OP_REACTION_UPDATE -> {
+                parseReactionUpdate(payload)?.let { _reactionUpdates.emit(it) }
+            }
+
             OP_NOTIF_CHAT -> {
                 // {chat: {...}} — a chat was created or updated (new dialog, added to a group).
                 (payload["chat"] as? JsonObject)?.let { parseChat(it, emptyMap()) }?.let { _chatUpdates.emit(it) }
             }
+
             OP_NOTIF_ATTACH -> {
                 // {videoId} or {fileId} — an uploaded media finished processing.
                 payload["videoId"]?.jsonPrimitive?.longOrNullSafe()?.let { videoReadyFlow.emit(it) }
                 payload["fileId"]?.jsonPrimitive?.longOrNullSafe()?.let { fileReadyFlow.emit(it) }
             }
+
             OP_NOTIF_MSG_DELETE -> {
                 // The chat id is nested under `chat` (no top-level chatId); messageIds is top-level.
                 val chatId =
@@ -352,8 +363,14 @@ class MaxClient(
                     }
                 if (chatId != null && ids.isNotEmpty()) _deletions.emit(MessageDeletion(chatId, ids))
             }
-            OP_NOTIF_CALL_START -> parseIncomingCall(payload)?.let { _incomingCalls.emit(it) }
-            OP_NOTIF_FOLDERS -> _folderUpdates.emit(parseFolders(payload))
+
+            OP_NOTIF_CALL_START -> {
+                parseIncomingCall(payload)?.let { _incomingCalls.emit(it) }
+            }
+
+            OP_NOTIF_FOLDERS -> {
+                _folderUpdates.emit(parseFolders(payload))
+            }
         }
     }
 
@@ -428,7 +445,10 @@ class MaxClient(
         val otherReadMark = readMarks.values.maxOrNull() ?: 0L
         val title =
             when {
-                !rawTitle.isNullOrBlank() -> rawTitle
+                !rawTitle.isNullOrBlank() -> {
+                    rawTitle
+                }
+
                 isDialog -> {
                     val other =
                         c["participants"]
@@ -437,11 +457,16 @@ class MaxClient(
                             ?.mapNotNull { it.toLongOrNull() }
                             ?.firstOrNull { it != myId }
                     when {
-                        other == null -> "Избранное" // self-chat (chatId == myId xor myId == 0)
+                        other == null -> "Избранное"
+
+                        // self-chat (chatId == myId xor myId == 0)
                         else -> names[other] ?: "Диалог $id"
                     }
                 }
-                else -> "Чат $id"
+
+                else -> {
+                    "Чат $id"
+                }
             }
         val isChannel = type == "CHANNEL"
         // The server names it `owner` (seen live); `ownerId` is kept for older replies.
@@ -469,8 +494,10 @@ class MaxClient(
         val options =
             when (val o = c["options"]) {
                 is JsonArray -> o.mapNotNull { it.jsonPrimitive.contentOrNullSafe() }.toSet()
+
                 // Every known flag is listed with a boolean; only the true ones are set.
                 is JsonObject -> o.filterValues { (it as? JsonPrimitive)?.content == "true" }.keys
+
                 else -> emptySet()
             }
         val amAdmin = myId == ownerId || myId in adminIds
@@ -1016,31 +1043,64 @@ class MaxClient(
     ): Exception {
         val code = payload.errorCode()
         return when (code) {
-            "login.token", "track.not.found", "phone.not.checked" ->
+            "login.token", "track.not.found", "phone.not.checked" -> {
                 AuthSessionExpiredException("Время на вход истекло, запросите код ещё раз")
+            }
+
             // The official client's "restricted login": a password must exist first, and it can
             // only be created on a device that is already signed in (RestrictLoginScreen).
-            "error.profile.active.session.no2fa" ->
+            "error.profile.active.session.no2fa" -> {
                 PasswordSetupRequiredException(payload.readableServerMessage())
+            }
+
             // Suspended/blocked profiles: the recovery site is the only way forward.
-            "error.profile.suspended", "auth.blocked", "error.profile.blocked" ->
+            "error.profile.suspended", "auth.blocked", "error.profile.blocked" -> {
                 ProfileSuspendedException(payload.readableServerMessage())
-            "login.blocked" -> IllegalStateException("Вход временно заблокирован, попробуйте позже")
-            "login.flood", "too.many.requests" -> IllegalStateException("Слишком много попыток, попробуйте позже")
-            "password2fa.wrong" -> IllegalStateException("Неверный пароль")
-            "password.invalid" -> IllegalStateException("Пароль не подходит: ${payload.serverMessage("попробуйте другой")}")
-            "password2fa.no.attempts" ->
+            }
+
+            "login.blocked" -> {
+                IllegalStateException("Вход временно заблокирован, попробуйте позже")
+            }
+
+            "login.flood", "too.many.requests" -> {
+                IllegalStateException("Слишком много попыток, попробуйте позже")
+            }
+
+            "password2fa.wrong" -> {
+                IllegalStateException("Неверный пароль")
+            }
+
+            "password.invalid" -> {
+                IllegalStateException("Пароль не подходит: ${payload.serverMessage("попробуйте другой")}")
+            }
+
+            "password2fa.no.attempts" -> {
                 AuthSessionExpiredException("Попытки ввода пароля исчерпаны. Попробуйте войти позже")
-            "hint.invalid" -> IllegalStateException("Подсказка не подходит: она не должна совпадать с паролем")
-            "email.wrong" -> IllegalStateException("Неверный код из письма")
-            "email.compromised" -> IllegalStateException("Эту почту нельзя использовать для восстановления")
-            "verify.code.wrong", "code.invalid" -> IllegalStateException("Неверный код")
-            else ->
+            }
+
+            "hint.invalid" -> {
+                IllegalStateException("Подсказка не подходит: она не должна совпадать с паролем")
+            }
+
+            "email.wrong" -> {
+                IllegalStateException("Неверный код из письма")
+            }
+
+            "email.compromised" -> {
+                IllegalStateException("Эту почту нельзя использовать для восстановления")
+            }
+
+            "verify.code.wrong", "code.invalid" -> {
+                IllegalStateException("Неверный код")
+            }
+
+            else -> {
                 if (payload.demandsPasswordSetup()) {
                     PasswordSetupRequiredException(payload.readableServerMessage())
                 } else {
                     IllegalStateException(payload.serverMessage(default))
                 }
+            }
         }
     }
 
@@ -1087,14 +1147,21 @@ class MaxClient(
                 .orAuthFailure("Не удалось получить настройки пароля")
         // `password` = the official client's PasswordDetails {enabled, hint, email}.
         return when (val p = payload["password"]) {
-            is JsonObject ->
+            is JsonObject -> {
                 TwoFaDetails(
                     enabled = (p["enabled"] as? JsonPrimitive)?.asBoolean(),
                     hint = p["hint"]?.jsonPrimitive?.contentOrNullSafe()?.ifBlank { null },
                     email = p["email"]?.jsonPrimitive?.contentOrNullSafe()?.ifBlank { null },
                 )
-            is JsonPrimitive -> TwoFaDetails(enabled = p.asBoolean(), hint = null, email = null)
-            else -> TwoFaDetails(enabled = null, hint = null, email = null)
+            }
+
+            is JsonPrimitive -> {
+                TwoFaDetails(enabled = p.asBoolean(), hint = null, email = null)
+            }
+
+            else -> {
+                TwoFaDetails(enabled = null, hint = null, email = null)
+            }
         }
     }
 
@@ -1912,23 +1979,29 @@ class MaxClient(
                         putJsonArray("attaches") {
                             attaches.forEach { a ->
                                 when (a) {
-                                    is OutAttach.Photo ->
+                                    is OutAttach.Photo -> {
                                         addJsonObject {
                                             put("_type", "PHOTO")
                                             put("photoToken", a.token)
                                         }
-                                    is OutAttach.Video ->
+                                    }
+
+                                    is OutAttach.Video -> {
                                         addJsonObject {
                                             put("_type", "VIDEO")
                                             put("videoId", a.videoId)
                                             put("token", a.token)
                                         }
-                                    is OutAttach.File ->
+                                    }
+
+                                    is OutAttach.File -> {
                                         addJsonObject {
                                             put("_type", "FILE")
                                             put("fileId", a.fileId)
                                         }
-                                    is OutAttach.VideoNote ->
+                                    }
+
+                                    is OutAttach.VideoNote -> {
                                         addJsonObject {
                                             // Same VIDEO attach as a plain video; `videoType`
                                             // is what makes it a round message. The value is
@@ -1940,21 +2013,27 @@ class MaxClient(
                                             put("videoType", VIDEO_TYPE_VIDEO_NOTE)
                                             if (a.durationSeconds > 0) put("duration", a.durationSeconds * 1000L)
                                         }
+                                    }
+
                                     // A new poll: no pollId (that is only for edits), answers as their text alone.
-                                    is OutAttach.Poll ->
+                                    is OutAttach.Poll -> {
                                         addJsonObject {
                                             put("_type", "POLL")
                                             put("title", a.title)
                                             putJsonArray("answers") { a.answers.forEach { t -> addJsonObject { put("text", t) } } }
                                             put("settings", a.settings)
                                         }
+                                    }
+
                                     // Only the id: the official serializer writes nothing else.
-                                    is OutAttach.Sticker ->
+                                    is OutAttach.Sticker -> {
                                         addJsonObject {
                                             put("_type", "STICKER")
                                             put("stickerId", a.stickerId)
                                         }
-                                    is OutAttach.Voice ->
+                                    }
+
+                                    is OutAttach.Voice -> {
                                         addJsonObject {
                                             // Shape per the official client's audio attach:
                                             // the upload token stands in for an audioId on
@@ -1967,6 +2046,7 @@ class MaxClient(
                                             // Milliseconds, matching what the server sends us.
                                             if (a.durationSeconds > 0) put("duration", a.durationSeconds * 1000L)
                                         }
+                                    }
                                 }
                             }
                         }

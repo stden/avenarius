@@ -163,7 +163,9 @@ class AppCacheTest {
     @Test
     fun legacyKeyValueSessionOfAnotherAccountIsDiscarded() {
         val storage = InMemoryStorage()
-        val raw = kotlinx.serialization.json.Json.encodeToString(CachedSession.serializer(), session(100L))
+        val raw =
+            kotlinx.serialization.json.Json
+                .encodeToString(CachedSession.serializer(), session(100L))
         storage.map["cache_session"] = raw
 
         val cache = AppCache(storage)

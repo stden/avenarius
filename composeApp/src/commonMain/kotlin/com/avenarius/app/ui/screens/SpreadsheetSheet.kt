@@ -160,7 +160,10 @@ internal fun SpreadsheetSheet(
                     Text("Таблица данных", style = MaterialTheme.typography.titleLarge)
                     val subtitle =
                         when {
-                            loading -> "Синхронизация таблицы…"
+                            loading -> {
+                                "Синхронизация таблицы…"
+                            }
+
                             spreadsheet != null -> {
                                 val sheetsCount = spreadsheet.sheets.size
                                 val rowsCount = spreadsheet.totalRows
@@ -173,8 +176,14 @@ internal fun SpreadsheetSheet(
                                         .orEmpty()
                                 "$sheetsCount $sheetsWord · $rowsCount $rowsWord$stamp"
                             }
-                            spreadsheetUrl.isBlank() -> "Ссылка на таблицу не указана"
-                            else -> "Данные ещё не загружены"
+
+                            spreadsheetUrl.isBlank() -> {
+                                "Ссылка на таблицу не указана"
+                            }
+
+                            else -> {
+                                "Данные ещё не загружены"
+                            }
                         }
                     Text(
                         subtitle,

@@ -404,7 +404,10 @@ class AppViewModel(
                     _state.update { it.copy(notice = "Групповые звонки по ссылке пока не поддерживаются") }
                 }
             }
-            is MaxLink.Invite -> openInvite(link)
+
+            is MaxLink.Invite -> {
+                openInvite(link)
+            }
         }
         return true
     }
@@ -1202,16 +1205,16 @@ class AppViewModel(
                         a.groupMembers === b.groupMembers &&
                         a.groupMemberList === b.groupMemberList &&
                         a.viewingUser === b.viewingUser
-                }
-                .collect { s ->
-                    val districts = resolveKnownUserDistricts(
-                        spreadsheet = s.spreadsheet,
-                        myId = s.account?.userId ?: -1L,
-                        contactsList = s.contactsList,
-                        groupMembers = s.groupMembers,
-                        groupMemberList = s.groupMemberList,
-                        viewingUser = s.viewingUser,
-                    )
+                }.collect { s ->
+                    val districts =
+                        resolveKnownUserDistricts(
+                            spreadsheet = s.spreadsheet,
+                            myId = s.account?.userId ?: -1L,
+                            contactsList = s.contactsList,
+                            groupMembers = s.groupMembers,
+                            groupMemberList = s.groupMemberList,
+                            viewingUser = s.viewingUser,
+                        )
                     _state.update { it.copy(userDistricts = districts) }
                 }
         }
@@ -1823,10 +1826,17 @@ class AppViewModel(
             val result = runCatching { client.getReactionUsers(message.chatId, id) }
             _state.update { s ->
                 when {
-                    s.reactionsMessageId != id -> s
-                    result.isFailure ->
+                    s.reactionsMessageId != id -> {
+                        s
+                    }
+
+                    result.isFailure -> {
                         s.copy(reactionsMessageId = null, notice = result.exceptionOrNull()?.message ?: "Не удалось загрузить реакции")
-                    else -> s.copy(reactedBy = result.getOrThrow().groupBy({ it.second }, { it.first }))
+                    }
+
+                    else -> {
+                        s.copy(reactedBy = result.getOrThrow().groupBy({ it.second }, { it.first }))
+                    }
                 }
             }
             // Reactors who are neither contacts nor known members get their names fetched.
@@ -1874,8 +1884,14 @@ class AppViewModel(
             var rateLimited = false
             for (p in phones) {
                 when (val r = lookupByPhone(p)) {
-                    is LookupResult.Ok -> resolved += r.user.userId
-                    is LookupResult.NotOnMax -> notOnMax++
+                    is LookupResult.Ok -> {
+                        resolved += r.user.userId
+                    }
+
+                    is LookupResult.NotOnMax -> {
+                        notOnMax++
+                    }
+
                     is LookupResult.RateLimited -> {
                         rateLimited = true
                         break
@@ -1952,8 +1968,12 @@ class AppViewModel(
             var rateLimited = false
             for (p in phones) {
                 when (val r = lookupByPhone(p)) {
-                    is LookupResult.Ok -> resolved += r.user.userId
+                    is LookupResult.Ok -> {
+                        resolved += r.user.userId
+                    }
+
                     is LookupResult.NotOnMax -> {}
+
                     is LookupResult.RateLimited -> {
                         rateLimited = true
                         break
@@ -2274,9 +2294,14 @@ class AppViewModel(
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
             when (val result = lookupByPhone(normalized)) {
-                is LookupResult.RateLimited -> _state.update { it.copy(busy = false, notice = RATE_LIMIT_MSG) }
-                is LookupResult.NotOnMax ->
+                is LookupResult.RateLimited -> {
+                    _state.update { it.copy(busy = false, notice = RATE_LIMIT_MSG) }
+                }
+
+                is LookupResult.NotOnMax -> {
                     _state.update { it.copy(busy = false, notice = "У этого контакта нет аккаунта MAX") }
+                }
+
                 is LookupResult.Ok -> {
                     try {
                         val outcome = addResolvedUserToContacts(result.user, normalized, firstName, lastName)
@@ -2518,6 +2543,7 @@ class AppViewModel(
                             stoppedByRateLimit = true
                             break
                         }
+
                         is LookupResult.NotOnMax -> {
                             val patronymicCandidate =
                                 findUniqueKnownUserByGivenAndPatronymic(entry, normalizedPhone, _state.value)
@@ -2574,6 +2600,7 @@ class AppViewModel(
                             processed++
                             publishProgress()
                         }
+
                         is LookupResult.Ok -> {
                             if (result.user.userId == _state.value.account?.userId) {
                                 processed++
@@ -2634,12 +2661,25 @@ class AppViewModel(
                     }
                 val summary =
                     when {
-                        stoppedByRateLimit && parts.isNotEmpty() ->
+                        stoppedByRateLimit && parts.isNotEmpty() -> {
                             "Импорт приостановлен лимитом MAX (${parts.joinToString(", ")}). Остальные можно догрузить позже."
-                        stoppedByRateLimit -> RATE_LIMIT_MSG
-                        parts.isNotEmpty() -> "Контакты ($label) — ${parts.joinToString(", ")}"
-                        lastError != null -> "Не удалось добавить контакты: $lastError"
-                        else -> "Новых контактов для добавления не найдено"
+                        }
+
+                        stoppedByRateLimit -> {
+                            RATE_LIMIT_MSG
+                        }
+
+                        parts.isNotEmpty() -> {
+                            "Контакты ($label) — ${parts.joinToString(", ")}"
+                        }
+
+                        lastError != null -> {
+                            "Не удалось добавить контакты: $lastError"
+                        }
+
+                        else -> {
+                            "Новых контактов для добавления не найдено"
+                        }
                     }
                 publishProgress(waiting = false, finished = true, summaryMessage = summary)
                 _state.update { it.copy(notice = summary) }
@@ -2745,15 +2785,14 @@ class AppViewModel(
         val patronymics: Set<String>,
     )
 
-    private fun normalizePersonNameToken(raw: String): String {
-        return when (val clean = raw.lowercase().replace('ё', 'е').trim('-')) {
+    private fun normalizePersonNameToken(raw: String): String =
+        when (val clean = raw.lowercase().replace('ё', 'е').trim('-')) {
             "наталья" -> "наталия"
             "софья" -> "софия"
             "дарья" -> "дария"
             "марья" -> "мария"
             else -> clean
         }
-    }
 
     private fun isRussianPatronymicToken(token: String): Boolean =
         token.length >= 5 &&
@@ -3433,6 +3472,7 @@ class AppViewModel(
                 val current = MediaViewer.Image(media.url, source)
                 _state.update { it.copy(mediaViewer = current.copy(gallery = if (current in gallery) gallery else emptyList())) }
             }
+
             MediaType.VIDEO -> {
                 val chatId = source?.chatId ?: s.currentChat?.id
                 val mid = messageId?.toLongOrNull()
@@ -3564,9 +3604,14 @@ class AppViewModel(
             val result = lookupByPhone(normalized)
             _state.update { it.copy(busy = false) }
             when (result) {
-                is LookupResult.RateLimited -> _state.update { it.copy(notice = RATE_LIMIT_MSG) }
-                is LookupResult.NotOnMax ->
+                is LookupResult.RateLimited -> {
+                    _state.update { it.copy(notice = RATE_LIMIT_MSG) }
+                }
+
+                is LookupResult.NotOnMax -> {
                     _state.update { it.copy(notice = "У этого контакта нет аккаунта MAX") }
+                }
+
                 is LookupResult.Ok -> {
                     val found = result.user
                     val addedOk = runCatching { client.addContact(found.userId, found.name) }.isSuccess
@@ -3599,24 +3644,58 @@ class AppViewModel(
     fun onBack() {
         val s = _state.value
         when (s.screen) {
-            Screen.USER -> closeUser()
-            Screen.GROUP -> closeGroup()
-            Screen.CHAT ->
+            Screen.USER -> {
+                closeUser()
+            }
+
+            Screen.GROUP -> {
+                closeGroup()
+            }
+
+            Screen.CHAT -> {
                 when (val info = s.searchBackTo) {
-                    null -> backToChats()
+                    null -> {
+                        backToChats()
+                    }
+
                     else -> {
                         if (s.searchOpenedChat) backToChats()
                         _state.update { it.copy(screen = info, searchBackTo = null, searchOpenedChat = false) }
                     }
                 }
-            Screen.SHARE_PICK -> cancelShare()
-            Screen.ABOUT -> _state.update { it.copy(screen = Screen.CHATS) }
-            Screen.TWOFA -> closeTwoFa()
-            Screen.EDIT_PROFILE -> _state.update { it.leavingEditProfile() }
-            Screen.PASSWORD_RESTORE -> cancelPasswordRestore()
-            Screen.CODE, Screen.PASSWORD, Screen.REGISTER, Screen.LOGIN_RESTRICTED -> restartLogin()
-            Screen.CHATS -> if (s.tab != Tab.CHATS) _state.update { it.copy(tab = Tab.CHATS) }
-            else -> Unit
+            }
+
+            Screen.SHARE_PICK -> {
+                cancelShare()
+            }
+
+            Screen.ABOUT -> {
+                _state.update { it.copy(screen = Screen.CHATS) }
+            }
+
+            Screen.TWOFA -> {
+                closeTwoFa()
+            }
+
+            Screen.EDIT_PROFILE -> {
+                _state.update { it.leavingEditProfile() }
+            }
+
+            Screen.PASSWORD_RESTORE -> {
+                cancelPasswordRestore()
+            }
+
+            Screen.CODE, Screen.PASSWORD, Screen.REGISTER, Screen.LOGIN_RESTRICTED -> {
+                restartLogin()
+            }
+
+            Screen.CHATS -> {
+                if (s.tab != Tab.CHATS) _state.update { it.copy(tab = Tab.CHATS) }
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
 
@@ -3629,7 +3708,9 @@ class AppViewModel(
             Screen.CHAT, Screen.USER, Screen.GROUP, Screen.CODE, Screen.PASSWORD, Screen.PASSWORD_RESTORE, Screen.REGISTER,
             Screen.LOGIN_RESTRICTED, Screen.SHARE_PICK, Screen.ABOUT, Screen.EDIT_PROFILE, Screen.TWOFA,
             -> true
+
             Screen.CHATS -> tab != Tab.CHATS
+
             else -> false
         }
 
@@ -4658,8 +4739,11 @@ class AppViewModel(
                     val newer = (folderWritesLeft[id] ?: 1) > 1
                     _state.update { s ->
                         when {
-                            newer -> s // the newer write carries this change too
+                            newer -> s
+
+                            // the newer write carries this change too
                             accepted != null -> s.copy(folders = s.folders.map { if (it.id == id) accepted else it })
+
                             else -> s.copy(folders = s.folders.filterNot { it.id == id }, folderOrder = s.folderOrder - id)
                         }.copy(notice = e.message ?: failureNotice)
                     }
@@ -4890,7 +4974,9 @@ class AppViewModel(
                         val i = favorites.indexOf(c.id)
                         when {
                             i >= 0 -> c.copy(favIndex = (favorites.size - i).toLong().coerceAtLeast(1L))
+
                             local.containsKey(c.id) -> c.copy(favIndex = local.getValue(c.id).coerceAtLeast(1L))
+
                             // Not in the list: a server-reported favIndex is stale by the next sync
                             // anyway (measured), so the folder's word stands — the pin is off.
                             else -> c.copy(favIndex = 0L)
