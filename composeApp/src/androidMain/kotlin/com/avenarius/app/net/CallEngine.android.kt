@@ -91,13 +91,17 @@ internal class AndroidCallEngine(
                 callLog("pc iceConnectionState=$state")
                 when (state) {
                     PeerConnection.IceConnectionState.CHECKING -> _events.tryEmit(CallEngineEvent.Checking)
+
                     PeerConnection.IceConnectionState.CONNECTED,
                     PeerConnection.IceConnectionState.COMPLETED,
                     -> _events.tryEmit(CallEngineEvent.Connected)
+
                     PeerConnection.IceConnectionState.DISCONNECTED -> _events.tryEmit(CallEngineEvent.Disconnected)
+
                     PeerConnection.IceConnectionState.FAILED,
                     PeerConnection.IceConnectionState.CLOSED,
                     -> _events.tryEmit(CallEngineEvent.Failed)
+
                     else -> Unit
                 }
             }

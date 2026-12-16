@@ -237,7 +237,9 @@ internal fun SettingsTab(
     val cacheSummary =
         when {
             imageCacheBytes <= 0 && dataCacheBytes <= 0 -> "Кэш пуст"
+
             imageCacheBytes <= 0 -> "Данные ${formatBytes(dataCacheBytes)}"
+
             // Split out, because the thumbnails are almost always the bulk of it
             // and a single total made the number look implausibly small.
             else -> "Фото ${formatBytes(imageCacheBytes)} · данные ${formatBytes(dataCacheBytes)}"
@@ -436,7 +438,10 @@ internal fun SettingsTab(
 
         val spreadsheetSubtitle =
             when {
-                spreadsheetLoading -> "Загрузка данных…"
+                spreadsheetLoading -> {
+                    "Загрузка данных…"
+                }
+
                 spreadsheet != null -> {
                     val sheetsCount = spreadsheet.sheets.size
                     val rowsCount = spreadsheet.totalRows
@@ -445,10 +450,22 @@ internal fun SettingsTab(
                     val authHint = if (spreadsheetNeedsAuth) " · нужен вход" else ""
                     "$sheetsCount $sheetsWord · $rowsCount $rowsWord$authHint"
                 }
-                spreadsheetNeedsAuth -> "Требуется вход в Google или импорт файла"
-                spreadsheetError != null -> spreadsheetError
-                spreadsheetUrl.isBlank() -> "Ссылка не задана"
-                else -> "Google Таблицы подключены"
+
+                spreadsheetNeedsAuth -> {
+                    "Требуется вход в Google или импорт файла"
+                }
+
+                spreadsheetError != null -> {
+                    spreadsheetError
+                }
+
+                spreadsheetUrl.isBlank() -> {
+                    "Ссылка не задана"
+                }
+
+                else -> {
+                    "Google Таблицы подключены"
+                }
             }
 
         GroupCard("Данные") {
@@ -516,10 +533,15 @@ private fun SessionsSheet(
                 modifier = Modifier.padding(horizontal = Spacing.s).padding(top = Spacing.xs, bottom = Spacing.m),
             )
             when {
-                sessions == null -> SheetLoadingSpinner()
-                sessions.isEmpty() ->
+                sessions == null -> {
+                    SheetLoadingSpinner()
+                }
+
+                sessions.isEmpty() -> {
                     Text("Список устройств недоступен", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
-                else ->
+                }
+
+                else -> {
                     LazyColumn(Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         itemsIndexed(
                             sessions,
@@ -576,6 +598,7 @@ private fun SessionsSheet(
                             }
                         }
                     }
+                }
             }
             if (sessions?.any { !it.current } == true) {
                 Text(
@@ -614,8 +637,11 @@ private fun BlackListSheet(
                 modifier = Modifier.padding(horizontal = Spacing.xl).padding(top = Spacing.xs, bottom = Spacing.m),
             )
             when {
-                users == null -> SheetLoadingSpinner()
-                users.isEmpty() ->
+                users == null -> {
+                    SheetLoadingSpinner()
+                }
+
+                users.isEmpty() -> {
                     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
                             Modifier.size(72.dp).clip(CircleShape).background(cs.surfaceContainerHigh),
@@ -626,7 +652,9 @@ private fun BlackListSheet(
                         Spacer(Modifier.height(Spacing.m))
                         Text("Список пуст", style = MaterialTheme.typography.titleMedium)
                     }
-                else ->
+                }
+
+                else -> {
                     LazyColumn(Modifier.heightIn(max = 460.dp)) {
                         items(users, key = { it.id }, contentType = { "blocked-user" }) { u ->
                             PersonRow(u.name, u.avatarUrl, u.phone?.let { "+$it" }) {
@@ -634,6 +662,7 @@ private fun BlackListSheet(
                             }
                         }
                     }
+                }
             }
         }
     }
@@ -715,16 +744,23 @@ private fun RowScope.ThemeCard(
     ) {
         val backdrop =
             when (mode) {
-                ThemeMode.DARK -> SolidColor(PreviewDark)
-                ThemeMode.LIGHT -> SolidColor(PreviewLight)
+                ThemeMode.DARK -> {
+                    SolidColor(PreviewDark)
+                }
+
+                ThemeMode.LIGHT -> {
+                    SolidColor(PreviewLight)
+                }
+
                 // Split down the middle: it follows the system either way.
-                ThemeMode.SYSTEM ->
+                ThemeMode.SYSTEM -> {
                     Brush.horizontalGradient(
                         0f to PreviewLight,
                         0.5f to PreviewLight,
                         0.5f to PreviewDark,
                         1f to PreviewDark,
                     )
+                }
             }
         Column(
             Modifier

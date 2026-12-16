@@ -227,15 +227,33 @@ class DemoMaxApi(
         a: OutAttach,
     ): Message =
         when (a) {
-            is OutAttach.Photo -> m.copy(media = m.media + MediaAttach(MediaType.PHOTO, a.token, 0, 0))
-            is OutAttach.Video -> m.copy(media = m.media + MediaAttach(MediaType.VIDEO, a.token, 0, 0))
-            is OutAttach.VideoNote ->
+            is OutAttach.Photo -> {
+                m.copy(media = m.media + MediaAttach(MediaType.PHOTO, a.token, 0, 0))
+            }
+
+            is OutAttach.Video -> {
+                m.copy(media = m.media + MediaAttach(MediaType.VIDEO, a.token, 0, 0))
+            }
+
+            is OutAttach.VideoNote -> {
                 m.copy(media = m.media + MediaAttach(MediaType.VIDEO, a.token, 1, 1, durationSec = a.durationSeconds, isVideoNote = true))
-            is OutAttach.File -> files[a.fileId]?.let { m.copy(files = m.files + it) } ?: m
-            is OutAttach.Voice -> m.copy(voice = VoiceAttach(nextId(), a.durationSeconds, DemoFixtures.wave(a.durationSeconds)))
-            is OutAttach.Poll ->
+            }
+
+            is OutAttach.File -> {
+                files[a.fileId]?.let { m.copy(files = m.files + it) } ?: m
+            }
+
+            is OutAttach.Voice -> {
+                m.copy(voice = VoiceAttach(nextId(), a.durationSeconds, DemoFixtures.wave(a.durationSeconds)))
+            }
+
+            is OutAttach.Poll -> {
                 m.copy(poll = Poll(nextId(), a.title, a.settings, a.answers.mapIndexed { i, t -> PollAnswer(i, t) }))
-            is OutAttach.Sticker -> m.copy(stickerUrl = f.stickers.firstOrNull { it.id == a.stickerId }?.url)
+            }
+
+            is OutAttach.Sticker -> {
+                m.copy(stickerUrl = f.stickers.firstOrNull { it.id == a.stickerId }?.url)
+            }
         }
 
     // An upload keeps what the picker gave to draw it with (a content URI on Android), so a sent photo shows.
@@ -346,8 +364,11 @@ class DemoMaxApi(
                 }
             val list =
                 when {
-                    emoji == null -> dropped
-                    dropped.any { it.emoji == emoji } ->
+                    emoji == null -> {
+                        dropped
+                    }
+
+                    dropped.any { it.emoji == emoji } -> {
                         dropped.map {
                             if (it.emoji ==
                                 emoji
@@ -357,7 +378,11 @@ class DemoMaxApi(
                                 it
                             }
                         }
-                    else -> dropped + Reaction(emoji, 1, mine = true)
+                    }
+
+                    else -> {
+                        dropped + Reaction(emoji, 1, mine = true)
+                    }
                 }
             m.copy(reactions = list)
         }

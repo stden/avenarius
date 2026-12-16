@@ -223,7 +223,7 @@ internal fun LinkedText(
                         if (start == end) continue
                         spanStyleOf(span.type)?.let { addStyle(it, start, end) }
                         when (span.type) {
-                            "LINK" ->
+                            "LINK" -> {
                                 span.url?.let {
                                     addLink(
                                         LinkAnnotation.Url(it, linkStyles, linkInteractionListener = onLink),
@@ -231,6 +231,7 @@ internal fun LinkedText(
                                         end,
                                     )
                                 }
+                            }
                         }
                     }
                     if (!highlight.isNullOrBlank()) {

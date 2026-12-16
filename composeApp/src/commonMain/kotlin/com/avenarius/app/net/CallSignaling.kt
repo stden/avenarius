@@ -279,6 +279,7 @@ class CallSignaling(
                     callLog("rx transmitted-data empty keys=${msg["data"].asJsonObjectOrNull()?.keys}")
                 }
             }
+
             "connection" -> {
                 val connectedPeers = extractConnectedConversationPeers(msg, excludeId = setup.internalId)
                 callLog("rx connection peers=$connectedPeers keys=${msg.keys}")
@@ -287,10 +288,12 @@ class CallSignaling(
                     _events.emit(SignalingEvent.PeerRegistered(peer))
                 }
             }
+
             "accepted-call" -> {
                 callLog("rx accepted-call from=$participantId")
                 _events.emit(SignalingEvent.Accepted(participantId))
             }
+
             "registered-peer", "participant-added", "participant-joined", "participants-added" -> {
                 val ids = extractParticipantIds(msg, excludeId = setup.internalId)
                 callLog("rx $kind participantId=$participantId ids=$ids")
@@ -298,15 +301,18 @@ class CallSignaling(
                     _events.emit(SignalingEvent.PeerRegistered(id))
                 }
             }
+
             "media-settings-changed" -> {
                 callLog("rx media-settings-changed from=$participantId")
                 _events.emit(SignalingEvent.MediaSettingsChanged(participantId, msg))
             }
+
             "hungup", "closed-conversation" -> {
                 val reason = msg["reason"].asStringOrNull()
                 callLog("rx $kind reason=$reason")
                 _events.emit(SignalingEvent.Hungup(reason, if (kind == "hungup") participantId else 0))
             }
+
             "response" -> {
                 // The accept-call / join response carries the remote participant id(s).
                 val resp = msg["response"].asStringOrNull()
@@ -316,10 +322,12 @@ class CallSignaling(
                     for (id in ids) _events.emit(SignalingEvent.PeerRegistered(id))
                 }
             }
+
             "error" -> {
                 callLog("rx error code=${msg["error"].asStringOrNull()} msg=${msg["message"].asStringOrNull()}")
                 _events.emit(SignalingEvent.Other(kind, msg))
             }
+
             else -> {
                 if (kind != null) {
                     callLog("rx other kind=$kind")
@@ -505,14 +513,21 @@ private typealias JsonObjectBuilderScope = kotlinx.serialization.json.JsonObject
 
 private fun JsonElement?.asJsonObjectOrNull(): JsonObject? =
     when (this) {
-        is JsonObject -> this
-        is JsonPrimitive ->
+        is JsonObject -> {
+            this
+        }
+
+        is JsonPrimitive -> {
             if (isString && content.trimStart().startsWith("{")) {
                 runCatching { Json.parseToJsonElement(content) as? JsonObject }.getOrNull()
             } else {
                 null
             }
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }
 
 private fun JsonElement?.asJsonArrayOrNull(): JsonArray? = this as? JsonArray

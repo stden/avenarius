@@ -117,19 +117,21 @@ internal object CallToneSynth {
             when (reason) {
                 "Абонент занят",
                 "Вызов отклонён",
-                ->
+                -> {
                     listOf(
                         ToneSegment(durationMs = 25),
                         ToneSegment(durationMs = 320, partials = ringbackPartials, amplitude = 0.80f, fadeMs = 15),
                         ToneSegment(durationMs = 240),
                         ToneSegment(durationMs = 320, partials = ringbackPartials, amplitude = 0.80f, fadeMs = 15),
                     )
+                }
+
                 "Сбой соединения",
                 "Не удалось начать звонок",
                 "Не удалось соединиться",
                 "Не удалось подключиться",
                 "Нет ответа",
-                ->
+                -> {
                     listOf(
                         ToneSegment(durationMs = 25),
                         ToneSegment(durationMs = 190, partials = ringbackPartials, amplitude = 0.80f, fadeMs = 12),
@@ -138,7 +140,9 @@ internal object CallToneSynth {
                         ToneSegment(durationMs = 140),
                         ToneSegment(durationMs = 190, partials = ringbackPartials, amplitude = 0.80f, fadeMs = 12),
                     )
-                else ->
+                }
+
+                else -> {
                     listOf(
                         ToneSegment(durationMs = 25),
                         ToneSegment(
@@ -155,6 +159,7 @@ internal object CallToneSynth {
                             fadeMs = 14,
                         ),
                     )
+                }
             }
         return renderSegments(segments, sampleRate)
     }
@@ -201,13 +206,22 @@ internal object CallToneSynth {
             for (i in 0 until n) {
                 val env =
                     when {
-                        fadeSamples <= 0 -> 1.0
-                        i < fadeSamples -> 0.5 * (1.0 - cos(PI * i.toDouble() / fadeSamples.toDouble()))
+                        fadeSamples <= 0 -> {
+                            1.0
+                        }
+
+                        i < fadeSamples -> {
+                            0.5 * (1.0 - cos(PI * i.toDouble() / fadeSamples.toDouble()))
+                        }
+
                         i >= n - fadeSamples -> {
                             val rem = (n - 1 - i).toDouble()
                             0.5 * (1.0 - cos(PI * rem / fadeSamples.toDouble()))
                         }
-                        else -> 1.0
+
+                        else -> {
+                            1.0
+                        }
                     }
                 val sample = (raw[i] * env * normScale).roundToInt()
                 out[offset + i] = sample.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()

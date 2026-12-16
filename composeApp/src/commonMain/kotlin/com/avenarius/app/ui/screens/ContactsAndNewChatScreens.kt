@@ -159,7 +159,10 @@ internal fun ContactsTab(
         }
         items(entries, key = { it.key }, contentType = { it.contentType }) { entry ->
             when (entry) {
-                is ContactListEntry.Header -> ListSectionHeader(entry.letter.toString())
+                is ContactListEntry.Header -> {
+                    ListSectionHeader(entry.letter.toString())
+                }
+
                 is ContactListEntry.Person -> {
                     val c = entry.user
                     val isOnline = c.id in online

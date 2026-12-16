@@ -557,9 +557,11 @@ internal fun jumboEmojiCount(text: String): Int {
                 afterZwj = true
                 prevWasRegional = false
             }
+
             cp == 0xFE0E || cp == 0xFE0F || cp == 0x20E3 || cp in 0x1F3FB..0x1F3FF -> {
                 if (count == 0) return 0
             }
+
             cp in 0x1F1E6..0x1F1FF -> {
                 if (prevWasRegional) {
                     prevWasRegional = false
@@ -570,6 +572,7 @@ internal fun jumboEmojiCount(text: String): Int {
                 }
                 afterZwj = false
             }
+
             isEmojiCodePoint(cp) -> {
                 if (!afterZwj) {
                     count++
@@ -578,7 +581,10 @@ internal fun jumboEmojiCount(text: String): Int {
                 afterZwj = false
                 prevWasRegional = false
             }
-            else -> return 0
+
+            else -> {
+                return 0
+            }
         }
         i += charLen
     }

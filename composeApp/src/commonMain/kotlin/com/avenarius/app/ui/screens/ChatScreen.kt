@@ -461,6 +461,7 @@ internal fun ChatScreen(
                 if (idx >= 0) listState.scrollToItem(idx, offset)
                 ui.restoreAnchor = null
             }
+
             // New message appended (not history prepended): ours always, others only if already near the bottom.
             messages.size > prevSize && messages.last().listKey() != ui.prevLastKey -> {
                 // An anchor still on the first message is stale (no older page came: the start of the
@@ -549,6 +550,7 @@ internal fun ChatScreen(
     LaunchedEffect(hit?.id, matchIndex, searchStep.stepped) {
         when {
             matchIndex != null -> listState.animateScrollToItem(matchIndex)
+
             // Older than what is loaded: load back to it; the list then scrolls here.
             hit != null && searchStep.stepped -> onLoadUntil(hit)
         }

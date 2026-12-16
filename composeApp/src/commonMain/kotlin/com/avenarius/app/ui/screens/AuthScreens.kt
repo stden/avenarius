@@ -216,8 +216,11 @@ internal fun RestorePasswordScreen(
         CenteredForm {
             Text("Восстановление пароля", style = MaterialTheme.typography.headlineMedium)
             when (restore.step) {
-                RestoreStep.EMAIL_CODE -> RestoreCodeStep(restore, busy, error, onSubmitCode, onResendCode)
-                RestoreStep.NEW_PASSWORD ->
+                RestoreStep.EMAIL_CODE -> {
+                    RestoreCodeStep(restore, busy, error, onSubmitCode, onResendCode)
+                }
+
+                RestoreStep.NEW_PASSWORD -> {
                     NewPasswordFieldsForm(
                         heading = "Придумайте новый пароль",
                         headingStyle = MaterialTheme.typography.titleMedium,
@@ -225,7 +228,9 @@ internal fun RestorePasswordScreen(
                         error = error,
                         onSubmit = onSubmitPassword,
                     )
-                RestoreStep.HINT ->
+                }
+
+                RestoreStep.HINT -> {
                     PasswordHintForm(
                         headingStyle = MaterialTheme.typography.titleMedium,
                         blankButtonLabel = "Пропустить и войти",
@@ -234,6 +239,7 @@ internal fun RestorePasswordScreen(
                         error = error,
                         onSubmit = onSubmitHint,
                     )
+                }
             }
         }
     }

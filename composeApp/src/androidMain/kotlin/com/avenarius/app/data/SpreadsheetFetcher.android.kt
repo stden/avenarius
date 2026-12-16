@@ -354,10 +354,12 @@ actual val PlatformSpreadsheetFetcher: SpreadsheetFetcher =
                     readSpreadsheetContentUri(ctx, url.toUri())
                         ?: throw IllegalStateException("Не удалось прочитать выбранный файл")
                 }
+
                 url.startsWith("file:", ignoreCase = true) -> {
                     val path = url.toUri().path ?: throw IllegalArgumentException("Некорректный путь к файлу")
                     File(path).inputStream().use { readBoundedSpreadsheetBytes(it) }
                 }
+
                 else -> {
                     try {
                         executeSpreadsheetHttpDownload(url)

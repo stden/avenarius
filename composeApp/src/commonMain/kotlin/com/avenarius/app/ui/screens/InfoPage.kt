@@ -267,10 +267,18 @@ internal fun InfoPage(
                 }
             }
             when {
-                kind == null -> extraTab?.content?.invoke(this)
-                media == null || (media.loading && media.items.isEmpty()) ->
+                kind == null -> {
+                    extraTab?.content?.invoke(this)
+                }
+
+                media == null || (media.loading && media.items.isEmpty()) -> {
                     item(key = "loading", contentType = "spinner") { TabSpinner() }
-                media.items.isEmpty() -> item(key = "empty", contentType = "empty") { TabEmpty() }
+                }
+
+                media.items.isEmpty() -> {
+                    item(key = "empty", contentType = "empty") { TabEmpty() }
+                }
+
                 else -> {
                     mediaTab(kind, media.items, mediaRows, fileRows, state, vm, downloadingFilesState, playingVoiceState)
                     if (media.loading) item(key = "more", contentType = "spinner") { TabSpinner() }
@@ -588,7 +596,8 @@ private fun LazyListScope.mediaTab(
                 }
             }
         }
-        MediaKind.FILES ->
+
+        MediaKind.FILES -> {
             items(
                 fileRows,
                 key = { (m, f) -> "f${m.id}:${f.fileId}" },
@@ -604,8 +613,13 @@ private fun LazyListScope.mediaTab(
                     progress = progress,
                 ) { vm.openOrDownloadFile(m, f) }
             }
-        MediaKind.LINKS -> items(messages, key = { "l${it.id}" }, contentType = { "link-row" }) { m -> LinkTabRow(m, vm::openLink) }
-        MediaKind.VOICE ->
+        }
+
+        MediaKind.LINKS -> {
+            items(messages, key = { "l${it.id}" }, contentType = { "link-row" }) { m -> LinkTabRow(m, vm::openLink) }
+        }
+
+        MediaKind.VOICE -> {
             items(messages, key = { "v${it.id}" }, contentType = { "voice-row" }) { m ->
                 val sender =
                     if (m.senderId == state.account?.userId) {
@@ -620,6 +634,7 @@ private fun LazyListScope.mediaTab(
                     vm.toggleVoice(m)
                 }
             }
+        }
     }
 }
 
@@ -694,9 +709,15 @@ private fun FileTabRow(
 ) {
     TabRow(file.name, listOf(formatFileSize(file.size), formatDate(time)).joinToString(" · "), onClick = onClick) {
         when {
-            progress != null -> CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
-            downloaded -> Icon(AppIcons.Open, contentDescription = "Открыть", tint = MaterialTheme.colorScheme.primary)
-            else ->
+            progress != null -> {
+                CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
+            }
+
+            downloaded -> {
+                Icon(AppIcons.Open, contentDescription = "Открыть", tint = MaterialTheme.colorScheme.primary)
+            }
+
+            else -> {
                 Text(
                     file.name
                         .substringAfterLast('.', "")
@@ -706,6 +727,7 @@ private fun FileTabRow(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
         }
     }
 }

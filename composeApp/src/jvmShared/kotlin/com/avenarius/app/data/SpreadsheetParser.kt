@@ -241,8 +241,14 @@ private fun parseSharedStrings(bytes: ByteArray): List<String> {
                         inT = false
                         sb.setLength(0)
                     }
-                    "rPh" -> if (inSi) rPhDepth++
-                    "t" -> if (inSi && rPhDepth == 0) inT = true
+
+                    "rPh" -> {
+                        if (inSi) rPhDepth++
+                    }
+
+                    "t" -> {
+                        if (inSi && rPhDepth == 0) inT = true
+                    }
                 }
             }
 
@@ -260,8 +266,14 @@ private fun parseSharedStrings(bytes: ByteArray): List<String> {
                 qName: String?,
             ) {
                 when (saxLocalName(localName, qName)) {
-                    "t" -> inT = false
-                    "rPh" -> if (rPhDepth > 0) rPhDepth--
+                    "t" -> {
+                        inT = false
+                    }
+
+                    "rPh" -> {
+                        if (rPhDepth > 0) rPhDepth--
+                    }
+
                     "si" -> {
                         if (inSi) {
                             items += sb.toString()
@@ -306,6 +318,7 @@ private fun parseWorksheet(
                         cells = HashMap()
                         nextCol = 0
                     }
+
                     "c" -> {
                         if (inRow) {
                             inCell = true
@@ -317,13 +330,18 @@ private fun parseWorksheet(
                             sb.setLength(0)
                         }
                     }
-                    "rPh" -> if (inCell) rPhDepth++
+
+                    "rPh" -> {
+                        if (inCell) rPhDepth++
+                    }
+
                     "v" -> {
                         if (inCell && cellType != "inlineStr") {
                             inValue = true
                             sb.setLength(0)
                         }
                     }
+
                     "t" -> {
                         if (inCell && cellType == "inlineStr" && rPhDepth == 0) {
                             inInlineText = true
@@ -346,27 +364,47 @@ private fun parseWorksheet(
                 qName: String?,
             ) {
                 when (saxLocalName(localName, qName)) {
-                    "v" -> inValue = false
-                    "t" -> inInlineText = false
-                    "rPh" -> if (rPhDepth > 0) rPhDepth--
+                    "v" -> {
+                        inValue = false
+                    }
+
+                    "t" -> {
+                        inInlineText = false
+                    }
+
+                    "rPh" -> {
+                        if (rPhDepth > 0) rPhDepth--
+                    }
+
                     "c" -> {
                         if (inCell) {
                             val raw = sb.toString()
                             val resolved =
                                 when (cellType) {
-                                    "inlineStr" -> raw
+                                    "inlineStr" -> {
+                                        raw
+                                    }
+
                                     "s" -> {
                                         val idx = raw.trim().toIntOrNull()
                                         if (idx != null && idx in sharedStrings.indices) sharedStrings[idx] else raw
                                     }
-                                    "b" ->
+
+                                    "b" -> {
                                         if (raw.trim() == "1" || raw.trim().equals("true", ignoreCase = true)) {
                                             "TRUE"
                                         } else {
                                             "FALSE"
                                         }
-                                    "", "n" -> formatXlsxNumericValue(raw)
-                                    else -> raw
+                                    }
+
+                                    "", "n" -> {
+                                        formatXlsxNumericValue(raw)
+                                    }
+
+                                    else -> {
+                                        raw
+                                    }
                                 }.trim()
                             if (resolved.isEmpty()) {
                                 cells.remove(cellColIndex)
@@ -377,6 +415,7 @@ private fun parseWorksheet(
                             inCell = false
                         }
                     }
+
                     "row" -> {
                         if (inRow) {
                             val lastColumn = cells.keys.maxOrNull()
@@ -524,17 +563,28 @@ private fun parseCsvRows(
                     currentCell.append(ch)
                 }
             }
-            ch == '"' && currentCell.isEmpty() -> inQuotes = true
+
+            ch == '"' && currentCell.isEmpty() -> {
+                inQuotes = true
+            }
+
             ch == delimiter -> {
                 currentRow.add(currentCell.toString().trim())
                 currentCell.setLength(0)
             }
+
             ch == '\r' -> {
                 finishRow()
                 if (i + 1 < text.length && text[i + 1] == '\n') i++
             }
-            ch == '\n' -> finishRow()
-            else -> currentCell.append(ch)
+
+            ch == '\n' -> {
+                finishRow()
+            }
+
+            else -> {
+                currentCell.append(ch)
+            }
         }
         i++
     }

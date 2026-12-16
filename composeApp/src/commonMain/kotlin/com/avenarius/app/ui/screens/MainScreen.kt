@@ -346,7 +346,7 @@ internal fun MainScreen(
                 label = "tab",
             ) { tab ->
                 when (tab) {
-                    Tab.CHATS ->
+                    Tab.CHATS -> {
                         MainChatsTabHost(
                             stateState = stateState,
                             vm = vm,
@@ -355,17 +355,22 @@ internal fun MainScreen(
                             closeSearch = closeSearch,
                             onEditFolder = { editingFolder = it },
                         )
-                    Tab.CONTACTS ->
+                    }
+
+                    Tab.CONTACTS -> {
                         MainContactsTabHost(
                             stateState = stateState,
                             vm = vm,
                         )
-                    Tab.SETTINGS ->
+                    }
+
+                    Tab.SETTINGS -> {
                         MainSettingsTabHost(
                             stateState = stateState,
                             vm = vm,
                             onEditFolder = { editingFolder = it },
                         )
+                    }
                 }
             }
         }
@@ -1204,20 +1209,29 @@ private fun ChatRow(
                 val preview =
                     remember(typing, draft, prefix, lastMessageText, errorColor, prefixColor) {
                         when {
-                            typing != null -> AnnotatedString(typing)
-                            draft != null ->
+                            typing != null -> {
+                                AnnotatedString(typing)
+                            }
+
+                            draft != null -> {
                                 buildAnnotatedString {
                                     withStyle(SpanStyle(color = errorColor)) { append("Черновик: ") }
                                     // Newlines would make the row read oddly.
                                     append(draft.replace('\n', ' ').trim())
                                 }
-                            prefix != null ->
+                            }
+
+                            prefix != null -> {
                                 buildAnnotatedString {
                                     // Who said it, in groups: "Имя: …" / "Вы: …".
                                     withStyle(SpanStyle(color = prefixColor)) { append("$prefix: ") }
                                     append(lastMessageText?.replace('\n', ' ') ?: "")
                                 }
-                            else -> AnnotatedString(lastMessageText?.replace('\n', ' ') ?: "")
+                            }
+
+                            else -> {
+                                AnnotatedString(lastMessageText?.replace('\n', ' ') ?: "")
+                            }
                         }
                     }
                 Text(

@@ -184,17 +184,19 @@ internal fun ChatMessageItemBody(
     val voiceProgressProvider: () -> Float
     if (voice != null) {
         val pv = voiceState.value?.takeIf { it.messageId == msg.id }
-        voiceUiState = when {
-            pv == null -> VoicePlaybackUiState.NONE
-            pv.progress == null -> VoicePlaybackUiState.LOADING
-            pv.paused -> VoicePlaybackUiState.PAUSED
-            else -> VoicePlaybackUiState.PLAYING
-        }
-        voiceDisplayedSeconds = if (pv != null && voice.durationSeconds > 0) {
-            (voice.durationSeconds * (pv.progress ?: 0f)).toInt()
-        } else {
-            voice.durationSeconds
-        }
+        voiceUiState =
+            when {
+                pv == null -> VoicePlaybackUiState.NONE
+                pv.progress == null -> VoicePlaybackUiState.LOADING
+                pv.paused -> VoicePlaybackUiState.PAUSED
+                else -> VoicePlaybackUiState.PLAYING
+            }
+        voiceDisplayedSeconds =
+            if (pv != null && voice.durationSeconds > 0) {
+                (voice.durationSeconds * (pv.progress ?: 0f)).toInt()
+            } else {
+                voice.durationSeconds
+            }
         voiceProgressProvider =
             remember(msg.id, voiceState) {
                 { voiceState.value?.takeIf { it.messageId == msg.id }?.progress ?: 0f }
@@ -614,14 +616,16 @@ private fun MessageRow(
             // A message that is nothing but a round video gets no bubble: the circle
             // floats on the conversation, the way other messengers draw them.
             val bare =
-                msg.text.isBlank() &&
-                    msg.voice == null &&
-                    msg.files.isEmpty() &&
-                    msg.linkPreview == null &&
-                    msg.replyTo == null &&
-                    msg.pending.isEmpty() &&
-                    msg.media.size == 1 &&
-                    msg.media.single().isVideoNote ||
+                (
+                    msg.text.isBlank() &&
+                        msg.voice == null &&
+                        msg.files.isEmpty() &&
+                        msg.linkPreview == null &&
+                        msg.replyTo == null &&
+                        msg.pending.isEmpty() &&
+                        msg.media.size == 1 &&
+                        msg.media.single().isVideoNote
+                ) ||
                     // …and so does a sticker.
                     (msg.stickerUrl != null && msg.text.isBlank() && msg.media.isEmpty() && msg.replyTo == null)
             // Own bubbles are a flat accent; incoming ones sit on a neutral raised tone.
@@ -1085,7 +1089,7 @@ internal fun StagedAttachments(
                         contentAlignment = Alignment.Center,
                     ) {
                         when (media.kind) {
-                            PickedKind.PHOTO ->
+                            PickedKind.PHOTO -> {
                                 AsyncImage(
                                     // The URI/handle, not bytes: Coil decodes at thumbnail size.
                                     model = media.content.previewModel,
@@ -1093,10 +1097,15 @@ internal fun StagedAttachments(
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
                                 )
-                            PickedKind.VIDEO ->
+                            }
+
+                            PickedKind.VIDEO -> {
                                 Icon(AppIcons.Play, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            PickedKind.FILE ->
+                            }
+
+                            PickedKind.FILE -> {
                                 Icon(AppIcons.Attach, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                     Box(
@@ -1198,12 +1207,17 @@ private fun VoiceMessageView(
         ) {
             when (uiState) {
                 // Fetching the clip: nothing to show but a spinner.
-                VoicePlaybackUiState.LOADING ->
+                VoicePlaybackUiState.LOADING -> {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = fg)
-                VoicePlaybackUiState.PLAYING ->
+                }
+
+                VoicePlaybackUiState.PLAYING -> {
                     Icon(AppIcons.Pause, contentDescription = "Пауза", tint = fg, modifier = Modifier.size(20.dp))
-                else ->
+                }
+
+                else -> {
                     Icon(AppIcons.Play, contentDescription = "Воспроизвести", tint = fg, modifier = Modifier.size(20.dp))
+                }
             }
         }
         // Tap to jump; no drag handler here on purpose. A horizontal drag detector on
@@ -1409,12 +1423,16 @@ private fun PollView(
         Text(poll.title, style = MaterialTheme.typography.titleSmall.copy(lineBreak = LineBreak.Paragraph), color = fg)
         Text(
             when {
-                poll.closed -> "Опрос завершён"
-                else ->
+                poll.closed -> {
+                    "Опрос завершён"
+                }
+
+                else -> {
                     listOfNotNull(
                         if (poll.anonymous) "Анонимный опрос" else "Опрос",
                         "несколько ответов".takeIf { poll.multiple },
                     ).joinToString(" · ")
+                }
             },
             style = MaterialTheme.typography.bodySmall,
             color = fg.copy(alpha = 0.7f),
@@ -1953,17 +1971,29 @@ private fun serviceMessageText(
     val targets = service.userIds.joinToString(", ") { name(it) }
     return when (service.event) {
         "new" -> "$actor создал(а) группу"
+
         "add" -> if (targets.isNotBlank()) "$actor добавил(а): $targets" else "$actor добавил(а) участника"
+
         "remove" -> if (targets.isNotBlank()) "$actor исключил(а): $targets" else "$actor исключил(а) участника"
+
         "join" -> "$actor присоединил(ся/ась) к группе"
+
         "leave" -> "$actor покинул(а) группу"
+
         "title" -> if (service.title != null) "$actor изменил(а) название на «${service.title}»" else "$actor изменил(а) название"
+
         "icon" -> "$actor изменил(а) фото группы"
+
         "pin" -> "$actor закрепил(а) сообщение"
+
         "unpin" -> "$actor открепил(а) сообщение"
+
         "hello" -> "$actor теперь в MAX"
+
         "joinByLink" -> "$actor присоединил(ся/ась) по ссылке"
+
         "call" -> service.message ?: "Звонок"
+
         // "system" (e.g. the "Теперь в MAX!" greeting) and any unmapped event carry
         // ready-made server text — prefer it over a generic fallback.
         else -> service.message ?: "$actor обновил(а) чат"

@@ -140,12 +140,21 @@ internal fun ChatTopBarSection(
     var menuOpen by remember { mutableStateOf(false) }
     val onHeaderClick: (() -> Unit)? =
         when {
-            isSaved -> null
-            !isDialog -> onOpenGroup
+            isSaved -> {
+                null
+            }
+
+            !isDialog -> {
+                onOpenGroup
+            }
+
             otherUserId != null -> {
                 { onOpenUser(otherUserId) }
             }
-            else -> null
+
+            else -> {
+                null
+            }
         }
     Surface(color = cs.surfaceContainer) {
         Column {

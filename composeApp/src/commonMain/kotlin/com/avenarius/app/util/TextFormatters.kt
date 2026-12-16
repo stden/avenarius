@@ -27,11 +27,17 @@ internal fun normalizeRussianPhoneDigits(
     allowLeadingEight: Boolean = true,
 ): String? =
     when {
-        digits.length == 11 && (digits[0] == '7' || (allowLeadingEight && digits[0] == '8')) ->
+        digits.length == 11 && (digits[0] == '7' || (allowLeadingEight && digits[0] == '8')) -> {
             "7${digits.substring(1)}"
-        digits.length == 10 && digits[0] == '9' ->
+        }
+
+        digits.length == 10 && digits[0] == '9' -> {
             "7$digits"
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }
 
 /**
@@ -94,8 +100,14 @@ internal fun formatByteCount(
             val sep = if (decimalComma) ',' else '.'
             "$whole$sep$tenths МБ"
         }
-        safe >= kilo -> "${safe / kilo} КБ"
-        else -> "$safe Б"
+
+        safe >= kilo -> {
+            "${safe / kilo} КБ"
+        }
+
+        else -> {
+            "$safe Б"
+        }
     }
 }
 

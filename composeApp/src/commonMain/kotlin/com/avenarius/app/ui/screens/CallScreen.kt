@@ -311,9 +311,18 @@ private fun statusText(
     nowMs: () -> Long,
 ): String =
     when (call.status) {
-        CallStatus.DIALING -> if (call.ringingPeer) "Гудок…" else "Вызов…"
-        CallStatus.RINGING -> "Входящий звонок"
-        CallStatus.CONNECTING -> "Соединение…"
+        CallStatus.DIALING -> {
+            if (call.ringingPeer) "Гудок…" else "Вызов…"
+        }
+
+        CallStatus.RINGING -> {
+            "Входящий звонок"
+        }
+
+        CallStatus.CONNECTING -> {
+            "Соединение…"
+        }
+
         CallStatus.ACTIVE -> {
             var now by remember { mutableStateOf(nowMs()) }
             LaunchedEffect(call.connectedAtMs) {
@@ -325,7 +334,10 @@ private fun statusText(
             val secs = ((now - (call.connectedAtMs ?: now)) / 1000).coerceAtLeast(0)
             formatElapsedDuration(secs, zeroPadMinutes = true)
         }
-        CallStatus.ENDED -> call.endReason ?: "Звонок завершён"
+
+        CallStatus.ENDED -> {
+            call.endReason ?: "Звонок завершён"
+        }
     }
 
 @Composable
