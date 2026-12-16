@@ -113,8 +113,11 @@ class ScreensUiTest {
                 CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                     AvenariusTheme(dark = false, accent = Accent.BLUE, uiScale = 1f, fontScale = 1f) {
                         when (mode) {
-                            "about" -> AboutScreen(onBack = { backCount++ })
-                            "edit" ->
+                            "about" -> {
+                                AboutScreen(onBack = { backCount++ })
+                            }
+
+                            "edit" -> {
                                 EditProfileScreen(
                                     initialFirstName = "Иван",
                                     initialLastName = "Петров",
@@ -124,7 +127,9 @@ class ScreensUiTest {
                                     onBack = { backCount++ },
                                     onSave = { f, l, d, _ -> savedProfile = Triple(f, l, d) },
                                 )
-                            "edit_busy" ->
+                            }
+
+                            "edit_busy" -> {
                                 EditProfileScreen(
                                     initialFirstName = "",
                                     initialLastName = "",
@@ -134,7 +139,9 @@ class ScreensUiTest {
                                     onBack = {},
                                     onSave = { _, _, _, _ -> },
                                 )
-                            "share_single" ->
+                            }
+
+                            "share_single" -> {
                                 SharePickScreen(
                                     chats = sampleChats,
                                     contacts = contacts,
@@ -143,7 +150,9 @@ class ScreensUiTest {
                                     onPick = { pickedChat = it },
                                     onCancel = { shareCancelled++ },
                                 )
-                            "share_multi" ->
+                            }
+
+                            "share_multi" -> {
                                 SharePickScreen(
                                     chats = sampleChats,
                                     contacts = contacts,
@@ -152,6 +161,8 @@ class ScreensUiTest {
                                     onPick = { pickedChat = it },
                                     onCancel = { shareCancelled++ },
                                 )
+                            }
+
                             "user_me", "user_other", "user_null" -> {
                                 val profile =
                                     when (mode) {
@@ -365,9 +376,15 @@ class ScreensUiTest {
                 CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                     AvenariusTheme(dark = false, accent = Accent.ORANGE, uiScale = 1f, fontScale = 1f) {
                         when (step) {
-                            "login" -> LoginScreen(busy = busy, error = error, onSubmit = { submittedPhone = it })
-                            "code" -> CodeScreen(busy = busy, error = error, codeLength = 6, onSubmit = { submittedCode = it })
-                            "pwd_email" ->
+                            "login" -> {
+                                LoginScreen(busy = busy, error = error, onSubmit = { submittedPhone = it })
+                            }
+
+                            "code" -> {
+                                CodeScreen(busy = busy, error = error, codeLength = 6, onSubmit = { submittedCode = it })
+                            }
+
+                            "pwd_email" -> {
                                 PasswordScreen(
                                     busy = busy,
                                     error = error,
@@ -376,7 +393,9 @@ class ScreensUiTest {
                                     onSubmit = { submittedPassword = it },
                                     onForgotPassword = { forgotClicked++ },
                                 )
-                            "pwd_no_email" ->
+                            }
+
+                            "pwd_no_email" -> {
                                 PasswordScreen(
                                     busy = busy,
                                     error = null,
@@ -384,7 +403,9 @@ class ScreensUiTest {
                                     email = null,
                                     onSubmit = { submittedPassword = it },
                                 )
-                            "restore_code" ->
+                            }
+
+                            "restore_code" -> {
                                 RestorePasswordScreen(
                                     restore =
                                         PasswordRestore(
@@ -400,7 +421,9 @@ class ScreensUiTest {
                                     onSubmitPassword = { _, _ -> },
                                     onSubmitHint = {},
                                 )
-                            "restore_pwd" ->
+                            }
+
+                            "restore_pwd" -> {
                                 RestorePasswordScreen(
                                     restore = PasswordRestore(RestoreStep.NEW_PASSWORD, email = "i***@mail.ru"),
                                     busy = busy,
@@ -410,7 +433,9 @@ class ScreensUiTest {
                                     onSubmitPassword = { p, r -> restorePair = p to r },
                                     onSubmitHint = {},
                                 )
-                            "restore_hint" ->
+                            }
+
+                            "restore_hint" -> {
                                 RestorePasswordScreen(
                                     restore = PasswordRestore(RestoreStep.HINT, email = "i***@mail.ru"),
                                     busy = busy,
@@ -420,19 +445,24 @@ class ScreensUiTest {
                                     onSubmitPassword = { _, _ -> },
                                     onSubmitHint = { restoreHint = it },
                                 )
-                            "restricted", "suspended" ->
+                            }
+
+                            "restricted", "suspended" -> {
                                 RestrictedLoginScreen(
                                     detail = "Требуется 2FA",
                                     recoveryUrl = "https://max.ru/recover",
                                     suspended = step == "suspended",
                                     onRetry = { retried++ },
                                 )
-                            "register" ->
+                            }
+
+                            "register" -> {
                                 RegisterScreen(
                                     busy = busy,
                                     error = error,
                                     onSubmit = { registeredName = it },
                                 )
+                            }
                         }
                     }
                 }

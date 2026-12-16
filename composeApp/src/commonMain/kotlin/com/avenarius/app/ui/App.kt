@@ -197,6 +197,7 @@ private fun ActiveScreenContent(
             Screen.LOADING -> {
                 LoadingScreen(reconnecting = s.reconnecting)
             }
+
             Screen.LOGIN -> {
                 LoginScreen(
                     busy = s.busy,
@@ -204,6 +205,7 @@ private fun ActiveScreenContent(
                     onSubmit = viewModel::requestCode,
                 )
             }
+
             Screen.CODE -> {
                 CodeScreen(
                     busy = s.busy,
@@ -212,6 +214,7 @@ private fun ActiveScreenContent(
                     onSubmit = viewModel::submitCode,
                 )
             }
+
             Screen.PASSWORD -> {
                 PasswordScreen(
                     busy = s.busy,
@@ -222,6 +225,7 @@ private fun ActiveScreenContent(
                     onForgotPassword = viewModel::startPasswordRestore,
                 )
             }
+
             Screen.PASSWORD_RESTORE -> {
                 s.restore?.let { activeRestore ->
                     RestorePasswordScreen(
@@ -235,6 +239,7 @@ private fun ActiveScreenContent(
                     )
                 }
             }
+
             Screen.LOGIN_RESTRICTED -> {
                 RestrictedLoginScreen(
                     detail = s.loginRestrictedDetail,
@@ -243,6 +248,7 @@ private fun ActiveScreenContent(
                     onRetry = viewModel::restartLogin,
                 )
             }
+
             Screen.TWOFA -> {
                 s.twoFa?.let { flow ->
                     TwoFaScreen(
@@ -262,6 +268,7 @@ private fun ActiveScreenContent(
                     )
                 }
             }
+
             Screen.REGISTER -> {
                 RegisterScreen(
                     busy = s.busy,
@@ -269,9 +276,16 @@ private fun ActiveScreenContent(
                     onSubmit = viewModel::submitRegister,
                 )
             }
+
             // Kept across visits (settings scroll, list position) while a chat or a page is open on top.
-            Screen.CHATS -> mainState.SaveableStateProvider("main") { MainScreen(screenState, viewModel) }
-            Screen.USER -> UserScreen(s, viewModel)
+            Screen.CHATS -> {
+                mainState.SaveableStateProvider("main") { MainScreen(screenState, viewModel) }
+            }
+
+            Screen.USER -> {
+                UserScreen(s, viewModel)
+            }
+
             Screen.EDIT_PROFILE -> {
                 val account = s.account
                 val viewingUser = s.viewingUser
@@ -287,8 +301,15 @@ private fun ActiveScreenContent(
                     onSave = viewModel::saveProfile,
                 )
             }
-            Screen.CHAT -> ChatScreenHost(screenState = screenState, viewModel = viewModel, mainState = mainState)
-            Screen.GROUP -> GroupScreen(s, viewModel)
+
+            Screen.CHAT -> {
+                ChatScreenHost(screenState = screenState, viewModel = viewModel, mainState = mainState)
+            }
+
+            Screen.GROUP -> {
+                GroupScreen(s, viewModel)
+            }
+
             Screen.SHARE_PICK -> {
                 SharePickScreen(
                     chats = s.chats,
@@ -299,7 +320,10 @@ private fun ActiveScreenContent(
                     onCancel = viewModel::cancelShare,
                 )
             }
-            Screen.ABOUT -> AboutScreen(onBack = viewModel::onBack)
+
+            Screen.ABOUT -> {
+                AboutScreen(onBack = viewModel::onBack)
+            }
         }
     }
 }

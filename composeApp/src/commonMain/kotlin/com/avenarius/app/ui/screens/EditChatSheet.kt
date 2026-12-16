@@ -77,15 +77,22 @@ internal fun PhotoPicker(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            picked != null ->
+            picked != null -> {
                 AsyncImage(
                     model = picked.content.previewModel,
                     contentDescription = "Фото",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-            currentUrl != null || showInitialsFallback -> Avatar(name, currentUrl, size)
-            else -> Icon(AppIcons.Camera, contentDescription = "Добавить фото", tint = cs.primary, modifier = Modifier.size(size * 0.45f))
+            }
+
+            currentUrl != null || showInitialsFallback -> {
+                Avatar(name, currentUrl, size)
+            }
+
+            else -> {
+                Icon(AppIcons.Camera, contentDescription = "Добавить фото", tint = cs.primary, modifier = Modifier.size(size * 0.45f))
+            }
         }
     }
 }

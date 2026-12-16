@@ -76,8 +76,11 @@ internal fun StickerSheet(
     AppSheet(onDismiss) {
         Column(Modifier.padding(bottom = Spacing.m)) {
             when {
-                shelf == null -> SheetLoadingSpinner(Modifier.height(200.dp))
-                shelf.sets.isEmpty() && shelf.recent.isEmpty() ->
+                shelf == null -> {
+                    SheetLoadingSpinner(Modifier.height(200.dp))
+                }
+
+                shelf.sets.isEmpty() && shelf.recent.isEmpty() -> {
                     Text(
                         "У вас пока нет стикеров. Добавить наборы можно в официальном приложении.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -85,6 +88,8 @@ internal fun StickerSheet(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xxl, vertical = Spacing.xxl),
                     )
+                }
+
                 else -> {
                     LazyRow(
                         Modifier.fillMaxWidth().padding(horizontal = Spacing.m),

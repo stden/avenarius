@@ -314,12 +314,14 @@ internal fun MaxClient.parseMessage(
             val w = a["width"]?.jsonPrimitive?.intOrNullSafe() ?: 0
             val h = a["height"]?.jsonPrimitive?.intOrNullSafe() ?: 0
             when (a["_type"]?.jsonPrimitive?.contentOrNullSafe()) {
-                "PHOTO" ->
+                "PHOTO" -> {
                     a["baseUrl"]
                         ?.jsonPrimitive
                         ?.contentOrNullSafe()
                         ?.let { MediaAttach(MediaType.PHOTO, it, w, h) }
-                "VIDEO" ->
+                }
+
+                "VIDEO" -> {
                     a["thumbnail"]
                         ?.jsonPrimitive
                         ?.contentOrNullSafe()
@@ -337,7 +339,11 @@ internal fun MaxClient.parseMessage(
                                     a["videoType"]?.jsonPrimitive?.intOrNullSafe() == MaxClient.VIDEO_TYPE_VIDEO_NOTE,
                             )
                         }
-                else -> null
+                }
+
+                else -> {
+                    null
+                }
             }
         }
     // Downloadable file attachments (rendered as tappable rows, not text).
@@ -382,6 +388,7 @@ internal fun MaxClient.parseMessage(
                 // Only as a stand-in: a voice attach we could parse gets a real
                 // bubble instead, and its chat-list line comes from previewLabel().
                 "AUDIO" -> if (voice == null) "🎵 Голосовое сообщение" else null
+
                 else -> null
             }
         }
@@ -426,8 +433,14 @@ internal fun MaxClient.parseMessage(
                         val mmss = formatElapsedDuration(durMs / 1000L)
                         (if (outgoing) "Исходящий $kind" else "Входящий $kind") + " · $mmss"
                     }
-                    outgoing -> "Отменённый $kind"
-                    else -> "Пропущенный $kind"
+
+                    outgoing -> {
+                        "Отменённый $kind"
+                    }
+
+                    else -> {
+                        "Пропущенный $kind"
+                    }
                 }.replaceFirstChar { it.uppercase() }
             }
     // A call entry renders as a centered system chip (see [service]), never an

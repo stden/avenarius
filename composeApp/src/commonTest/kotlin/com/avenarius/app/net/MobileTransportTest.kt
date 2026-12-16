@@ -162,15 +162,18 @@ class MobileTransportTest {
                             serverFrame(packetType = 1, seq = seq, opcode = opcode, body = lz4LiteralBlock(replyBytes), compFlag = 1),
                         )
                     }
+
                     17 -> {
                         // requestRaw -> PACKET_ERROR (3) reply with non-object JsonElement (primitive -> empty JsonObject)
                         val primBytes = MsgPack.encode(JsonPrimitive(42) as JsonElement)
                         socket.enqueueInbound(serverFrame(packetType = 3, seq = seq, opcode = opcode, body = primBytes))
                     }
+
                     50 -> {
                         // Empty body response
                         socket.enqueueInbound(serverFrame(packetType = 1, seq = seq, opcode = opcode, body = ByteArray(0)))
                     }
+
                     5 -> {
                         // Echo to a notify() (no waiter registered for seq) -> routed to events
                         val echoBytes = MsgPack.encode(buildJsonObject { put("logged", true) })
@@ -258,11 +261,13 @@ class MobileTransportTest {
                             val body = MsgPack.encode(buildJsonObject { put("pong", true) })
                             socket.enqueueInbound(serverFrame(packetType = 1, seq = seq, opcode = 1, body = body))
                         }
+
                         2 -> {
                             // Second ping gets no reply, BUT an inbound push arrives -> socket stays alive!
                             val push = MsgPack.encode(buildJsonObject { put("alive", 1) })
                             socket.enqueueInbound(serverFrame(packetType = 2, seq = 77, opcode = 132, body = push))
                         }
+
                         else -> {
                             // Pings 3 and 4 get complete silence -> 2 missed pings -> half-open drop!
                         }

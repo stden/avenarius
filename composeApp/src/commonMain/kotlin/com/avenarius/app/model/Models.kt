@@ -240,7 +240,9 @@ fun Chat.canPinMessages(myId: Long): Boolean {
     return when {
         // The server refuses pinning in a 1:1 dialog (measured by max-cli), Избранное included.
         isDialog -> false
+
         isChannel -> admin
+
         else -> admin || allCanPin
     }
 }

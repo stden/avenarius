@@ -428,7 +428,7 @@ class RecentScreensUiTest {
                         AvenariusTheme(dark = false, accent = Accent.BLUE, uiScale = 1f, fontScale = 1f) {
                             Box(Modifier.width(360.dp)) {
                                 when (stage) {
-                                    0 ->
+                                    0 -> {
                                         SharePickScreen(
                                             chats =
                                                 listOf(
@@ -441,8 +441,15 @@ class RecentScreensUiTest {
                                             onPick = {},
                                             onCancel = {},
                                         )
-                                    1 -> UserScreen(state = userState, vm = vm)
-                                    else -> GroupScreen(state = groupState, vm = vm)
+                                    }
+
+                                    1 -> {
+                                        UserScreen(state = userState, vm = vm)
+                                    }
+
+                                    else -> {
+                                        GroupScreen(state = groupState, vm = vm)
+                                    }
                                 }
                             }
                         }

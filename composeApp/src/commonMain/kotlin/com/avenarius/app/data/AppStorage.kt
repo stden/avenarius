@@ -56,13 +56,22 @@ internal fun CharSequence.utf8ByteLength(): Long {
     while (i < n) {
         val c = this[i]
         when {
-            c.code <= 0x7F -> bytes += 1L
-            c.code <= 0x7FF -> bytes += 2L
+            c.code <= 0x7F -> {
+                bytes += 1L
+            }
+
+            c.code <= 0x7FF -> {
+                bytes += 2L
+            }
+
             c.isHighSurrogate() && i + 1 < n && this[i + 1].isLowSurrogate() -> {
                 bytes += 4L
                 i++
             }
-            else -> bytes += 3L
+
+            else -> {
+                bytes += 3L
+            }
         }
         i++
     }

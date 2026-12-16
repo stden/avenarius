@@ -136,6 +136,7 @@ actual fun SpreadsheetGoogleAuthDialog(
                     systemDirectTokenUnavailable = false
                     loadUrlInWebView(result.url)
                 }
+
                 is SystemGoogleAuthResult.OAuthBearerToken -> {
                     resolvingSystemAuth = false
                     if (!autoCompleted) {
@@ -143,6 +144,7 @@ actual fun SpreadsheetGoogleAuthDialog(
                         latestOnAuthenticated()
                     }
                 }
+
                 is SystemGoogleAuthResult.Unavailable -> {
                     systemDirectTokenUnavailable = true
                     loadUrlInWebView(buildGoogleAccountChooserUrl(account.name, targetSheetUrl))
@@ -299,6 +301,7 @@ actual fun SpreadsheetGoogleAuthDialog(
                             }
                         }
                     }
+
                     systemPickerCanceled && webViewTargetUrl == null -> {
                         Box(
                             Modifier
@@ -350,6 +353,7 @@ actual fun SpreadsheetGoogleAuthDialog(
                             }
                         }
                     }
+
                     webViewTargetUrl != null -> {
                         val initialUrl = webViewTargetUrl.orEmpty()
                         if (progress in 1..99) {
