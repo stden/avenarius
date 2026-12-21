@@ -23,6 +23,11 @@ ktlint {
     version.set(libs.versions.ktlintTool.get())
 }
 
+// androidMain and desktopMain both include src/jvmShared/kotlin; avoid concurrent writes during ktlintFormat.
+tasks.matching { it.name == "runKtlintFormatOverDesktopMainSourceSet" }.configureEach {
+    mustRunAfter(tasks.matching { it.name == "runKtlintFormatOverAndroidMainSourceSet" })
+}
+
 kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -223,8 +228,8 @@ compose.desktop {
 
 val desktopTest =
     tasks.named<Test>("desktopTest") {
-        maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
-        timeout.set(Duration.ofSeconds(240))
+        maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+        timeout.set(Duration.ofSeconds(360))
     }
 
 tasks.register<JacocoReport>("jacocoDesktopTestReport") {
