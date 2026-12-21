@@ -67,6 +67,7 @@ import com.avenarius.app.ui.theme.ThemeMode
 import com.avenarius.app.ui.theme.accentOf
 import com.avenarius.app.ui.theme.prefValue
 import com.avenarius.app.ui.theme.themeModeOf
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -956,7 +957,7 @@ class AppViewModel(
                 // anything that arrived after it as read.
                 val mid = msg.id
                 if (isOpen && mid != null) {
-                    runCatching { client.markRead(msg.chatId, mid, msg.time) }
+                    runCatching { client.markRead(msg.chatId, mid, msg.time) }.ignoreResult()
                 }
                 if (isOpen && !fromMe) resolveUnknownSenders(listOf(msg))
             }
@@ -1388,7 +1389,7 @@ class AppViewModel(
         if (chatId == lastTypingChatId && now - lastTypingSentAt < TYPING_SEND_INTERVAL_MS) return
         lastTypingChatId = chatId
         lastTypingSentAt = now
-        viewModelScope.launch { runCatching { client.sendTyping(chatId) } }
+        viewModelScope.launch { runCatching { client.sendTyping(chatId) }.ignoreResult() }
     }
 
     /** Drops expired typing entries for [chatId] (and the chat's map once empty). */
@@ -1526,7 +1527,7 @@ class AppViewModel(
                         // Transient (connectivity/other): keep retrying with backoff. Sync
                         // is once-per-connection, so retrying over the same (already synced,
                         // or half-dead) socket can never succeed — start each attempt fresh.
-                        runCatching { client.disconnect() }
+                        runCatching { client.disconnect() }.ignoreResult()
                         _state.update { it.copy(reconnecting = true) }
                         delay(backoff.milliseconds)
                         backoff = (backoff * 2).coerceAtMost(20_000L)
@@ -1540,7 +1541,7 @@ class AppViewModel(
             runCatching {
                 val history = withReadMarks(client.fetchHistory(chat.id, fromTime = nowMillis(), count = 50), chat)
                 _state.update { if (it.currentChat?.id == chat.id) it.copy(messages = history) else it }
-            }
+            }.ignoreResult()
         }
     }
 
@@ -1608,7 +1609,7 @@ class AppViewModel(
             history.lastOrNull()?.let { last ->
                 val lastId = last.id
                 if (lastId != null) {
-                    runCatching { client.markRead(chat.id, lastId, last.time) }
+                    runCatching { client.markRead(chat.id, lastId, last.time) }.ignoreResult()
                 }
             }
             _state.update { s ->
@@ -2023,7 +2024,7 @@ class AppViewModel(
                         groupMembers = it.groupMembers + result.peers,
                     )
                 }
-            }
+            }.ignoreResult()
         }
         val chat = newId?.let { id -> _state.value.chats.firstOrNull { it.id == id } }
         if (chat != null) openChat(chat) else _state.update { it.copy(screen = Screen.CHATS, busy = false) }
@@ -3694,7 +3695,7 @@ class AppViewModel(
             }
 
             else -> {
-                Unit
+                return
             }
         }
     }
@@ -4805,7 +4806,7 @@ class AppViewModel(
         _state.update { it.copy(folders = moved, folderOrder = order) }
         launchReverting("Не удалось изменить порядок папок", { client.reorderFolders(order) }) { s ->
             val positions = HashMap<String, Int>()
-            before.forEachIndexed { index, folder -> positions.getOrPut(folder.id) { index } }
+            before.forEachIndexed { index, folder -> positions.putIfAbsent(folder.id, index) }
             s.copy(folders = s.folders.sortedBy { positions[it.id] ?: -1 }, folderOrder = beforeOrder)
         }
     }

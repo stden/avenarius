@@ -1,6 +1,7 @@
 package com.avenarius.app.ui
 
 import coil3.disk.DiskCache
+import com.avenarius.app.util.ignoreResult
 
 /**
  * Directory for Coil's on-disk image cache, or null where there isn't one.
@@ -48,9 +49,9 @@ object ImageDiskCache {
     fun clear() {
         val cache = instance
         if (cache != null) {
-            runCatching { cache.clear() }
+            runCatching { cache.clear() }.ignoreResult()
         } else {
-            runCatching { clearImageCacheOnDisk() }
+            runCatching { clearImageCacheOnDisk() }.ignoreResult()
         }
     }
 }

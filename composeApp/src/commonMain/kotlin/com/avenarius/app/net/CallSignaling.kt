@@ -1,6 +1,7 @@
 package com.avenarius.app.net
 
 import com.avenarius.app.model.CallSetup
+import com.avenarius.app.util.ignoreResult
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.websocket.Frame
@@ -228,7 +229,7 @@ class CallSignaling(
                         // Heartbeat: the SFU sends a bare `ping`; we MUST reply `pong` or the
                         // server's connection "doctor" tears the socket down within seconds.
                         if (trimmed == "ping") {
-                            runCatching { s.send("pong") }
+                            runCatching { s.send("pong") }.ignoreResult()
                             return@consumeEach
                         }
                         if (!trimmed.startsWith("{")) return@consumeEach
@@ -494,10 +495,10 @@ class CallSignaling(
         val s = session
         session = null
         scope.launch {
-            runCatching { s?.close() }
+            runCatching { s?.close() }.ignoreResult()
             // Each call gets its own HttpClient (OkHttp thread pool + dispatcher); it
             // is only released by close(), otherwise every call leaks the threads.
-            runCatching { http.close() }
+            runCatching { http.close() }.ignoreResult()
         }
     }
 

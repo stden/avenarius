@@ -1,5 +1,6 @@
 package com.avenarius.app.data
 
+import com.avenarius.app.util.ignoreResult
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -38,7 +39,7 @@ internal inline fun <reified T> AppStorage.writeJsonBlob(
     blobName: String,
     value: T,
 ) {
-    runCatching { writeBlob(blobName, CacheJson.encodeToString(value)) }
+    runCatching { writeBlob(blobName, CacheJson.encodeToString(value)) }.ignoreResult()
 }
 
 /** Reads a JSON-encoded `Map<Long, String>` preference from [key], or [emptyMap] on missing/corrupt value. */
@@ -54,5 +55,5 @@ internal fun AppStorage.writeLongStringMap(
 ) {
     runCatching {
         putString(key, if (entries.isEmpty()) null else CacheJson.encodeToString(entries))
-    }
+    }.ignoreResult()
 }

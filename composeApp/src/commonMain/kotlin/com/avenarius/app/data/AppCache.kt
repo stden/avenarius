@@ -3,6 +3,7 @@ package com.avenarius.app.data
 import com.avenarius.app.model.Account
 import com.avenarius.app.model.Chat
 import com.avenarius.app.model.UserInfo
+import com.avenarius.app.util.ignoreResult
 import kotlinx.serialization.Serializable
 
 /**
@@ -50,7 +51,7 @@ class AppCache(
         storage.putString(KEY_SESSION, null)
         val parsed = runCatching { CacheJson.decodeFromString<CachedSession>(legacyRaw) }.getOrNull() ?: return null
         if (parsed.userId == userId) {
-            runCatching { storage.writeBlob(BLOB_SESSION, legacyRaw) }
+            runCatching { storage.writeBlob(BLOB_SESSION, legacyRaw) }.ignoreResult()
             return parsed
         }
         return null
@@ -62,7 +63,7 @@ class AppCache(
             if (storage.getString(KEY_SESSION) != null) {
                 storage.putString(KEY_SESSION, null)
             }
-        }
+        }.ignoreResult()
     }
 
     // --- drafts -------------------------------------------------------------

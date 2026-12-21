@@ -21,6 +21,7 @@ import com.avenarius.app.model.UserInfo
 import com.avenarius.app.model.parseGroupCallInvite
 import com.avenarius.app.model.previewLabel
 import com.avenarius.app.ui.nowMillis
+import com.avenarius.app.util.ignoreResult
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.onUpload
 import io.ktor.client.plugins.timeout
@@ -40,7 +41,7 @@ import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -297,7 +298,7 @@ class MaxClient(
                 // One malformed push must not kill this collector: it is created once per
                 // process, and losing it silently ends all realtime updates (messages,
                 // read marks, presence, upload completions, incoming calls) until restart.
-                runCatching { handlePush(opcode, payload) }
+                runCatching { handlePush(opcode, payload) }.ignoreResult()
             }
         }
     }
@@ -697,7 +698,7 @@ class MaxClient(
                 },
                 timeoutMs = 10_000,
             )
-        }
+        }.ignoreResult()
     }
 
     private suspend fun requestChecked(
@@ -758,7 +759,7 @@ class MaxClient(
 
     override suspend fun sendTyping(chatId: Long) {
         // Fire-and-forget like the official client; a reply, if any, is just ignored.
-        runCatching { transport.notify(OP_MSG_TYPING, buildJsonObject { put("chatId", chatId) }) }
+        runCatching { transport.notify(OP_MSG_TYPING, buildJsonObject { put("chatId", chatId) }) }.ignoreResult()
     }
 
     override suspend fun updatePrivacy(privacy: Privacy): Privacy {
@@ -1831,7 +1832,7 @@ class MaxClient(
         // Sync runs on every (re)connect and pull-to-refresh, which is a good proxy
         // for the "came to foreground" moment the official client uses. Fire-and-forget
         // on our own scope so it never delays the sync result.
-        scope.launch { runCatching { reportHostReachability() } }
+        scope.launch { runCatching { reportHostReachability() }.ignoreResult() }
 
         val privacy = ((payload["config"] as? JsonObject)?.get("user") as? JsonObject)?.toPrivacy()
         val reactionsMenu =
@@ -2351,7 +2352,7 @@ class MaxClient(
                 val buffered =
                     content
                         .openChannel()
-                        .readRemaining(maxBufferedUploadBytes + 1L)
+                        .readBuffer(maxBufferedUploadBytes + 1L)
                         .readByteArray()
                 if (buffered.size > maxBufferedUploadBytes) {
                     error("Файл слишком большой для отправки")
@@ -2745,6 +2746,6 @@ class MaxClient(
                 }
             }
         val payload = buildJsonObject { putJsonArray("events") { add(event) } }
-        runCatching { transport.notify(OP_LOG, payload) }
+        runCatching { transport.notify(OP_LOG, payload) }.ignoreResult()
     }
 }

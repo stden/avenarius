@@ -9,6 +9,7 @@ import com.avenarius.app.model.CallStatus
 import com.avenarius.app.model.IceServer
 import com.avenarius.app.model.IncomingCall
 import com.avenarius.app.model.MaxLink
+import com.avenarius.app.util.ignoreResult
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -288,7 +289,7 @@ class CallSession(
                     }
                 }
             if (lateReason != null && setup.conversationId.isNotEmpty() && !attempt.group) {
-                runCatching { api.hangupCall(setup.conversationId, lateReason, attempt.peerId) }
+                runCatching { api.hangupCall(setup.conversationId, lateReason, attempt.peerId) }.ignoreResult()
             }
         }
     }
@@ -305,7 +306,7 @@ class CallSession(
             try {
                 signalingFactory(setup, if (caller || attempt.group) "start" else "accept")
             } catch (failure: Throwable) {
-                runCatching { eng.close() }
+                runCatching { eng.close() }.ignoreResult()
                 throw failure
             }
         val installed =
@@ -324,8 +325,8 @@ class CallSession(
                 }
             }
         if (!installed) {
-            runCatching { sig.close() }
-            runCatching { eng.close() }
+            runCatching { sig.close() }.ignoreResult()
+            runCatching { eng.close() }.ignoreResult()
             return
         }
         val negotiation = Negotiation(attempt, setup, eng, sig, caller)
@@ -917,11 +918,11 @@ class CallSession(
                             runCatching { sig.hangup(notifyReason) }
                         }
                     }
-                    runCatching { sig?.close() }
-                    runCatching { eng?.close() }
+                    runCatching { sig?.close() }.ignoreResult()
+                    runCatching { eng?.close() }.ignoreResult()
                 }
             if (notifyReason != null && current.conversationId.isNotEmpty() && !attempt.group) {
-                scope.launch { runCatching { api.hangupCall(current.conversationId, notifyReason, attempt.peerId) } }
+                scope.launch { runCatching { api.hangupCall(current.conversationId, notifyReason, attempt.peerId) }.ignoreResult() }
             }
             _state.value = current.copy(status = CallStatus.ENDED, ringingPeer = false, progressText = null, endReason = reason)
         }

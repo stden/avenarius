@@ -89,6 +89,7 @@ import com.avenarius.app.model.TextSpan
 import com.avenarius.app.ui.AppIcons
 import com.avenarius.app.ui.theme.Radius
 import com.avenarius.app.ui.theme.Spacing
+import com.avenarius.app.util.ignoreResult
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 
@@ -267,7 +268,7 @@ internal fun UriHandler.openUriSafely(url: String) {
             url.contains("@") && !url.contains("/") -> "mailto:$url"
             else -> url
         }
-    runCatching { openUri(target) }
+    runCatching { openUri(target) }.ignoreResult()
 }
 
 @Composable
